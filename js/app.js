@@ -26,6 +26,7 @@ let findingsMod = null;
 function showView(hash) {
   let [name, section] = hash.split('/');
   if (name !== 'findings') name = 'experiment';
+  if (section === 'methods') section = 'setup';   // the section's old name, for old links
   const changed = document.body.dataset.view !== name;
   document.body.dataset.view = name;
   $('#experiment').hidden = name !== 'experiment';

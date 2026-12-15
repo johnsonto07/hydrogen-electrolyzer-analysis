@@ -331,328 +331,287 @@
 
   <!-- ===================== Findings ===================== -->
   <main id="findings" class="view view-findings" aria-label="Findings" hidden>
-    <div class="findings-wrap">
+    <div class="f-page">
 
-      <!-- ============ Summary: readable in half a minute ============ -->
-      <header class="f-hero">
-        <p class="eyebrow">Findings · Personal project, January to May 2026</p>
-        <h1 class="display">Hydrogen from a baking soda cell</h1>
-        <p class="lede">I built a water electrolysis cell from two graphite rods in baking soda (NaHCO<sub>3</sub>) solution, ran 18 timed trials from 4.0 to 6.5 V, and measured the hydrogen by water displacement. Hydrogen volume rose in a straight line with current, at <b>6.74 mL per amp</b> against the 7.46 mL/A that Faraday’s law predicts. Efficiency peaked at <b>87.7 ± 0.6% at 5.5 V</b> and fell to 66% at 4.0 V, where a fixed loss of about 0.07 mL per run takes a bigger share of a small volume.</p>
-      </header>
-
-      <section class="stats" aria-label="Key results">
-        <div class="stat card">
-          <p class="stat-value">87.7<span>%</span></p>
-          <p class="stat-label">Peak Faradaic efficiency</p>
-          <p class="stat-sub">± 0.6% at 5.5 V, n = 3</p>
-        </div>
-        <div class="stat card">
-          <p class="stat-value">6.74</p>
-          <p class="stat-label">mL H<sub>2</sub> per amp (fit)</p>
-          <p class="stat-sub">60 s runs · Faraday’s law predicts 7.46</p>
-        </div>
-        <div class="stat card">
-          <p class="stat-value">0.991</p>
-          <p class="stat-label">R² of volume vs. current</p>
-          <p class="stat-sub">least-squares fit, 18 trials</p>
-        </div>
-        <div class="stat card">
-          <p class="stat-value">3.1<span>V</span></p>
-          <p class="stat-label">Apparent onset voltage</p>
-          <p class="stat-sub">thermodynamic minimum 1.23 V</p>
-        </div>
-      </section>
-
-      <section class="f-brief" aria-label="Summary">
-        <div class="card brief">
-          <h2 class="brief-title">What I did</h2>
-          <ul class="chips">
-            <li>Experimental design</li>
-            <li>Electrochemistry</li>
-            <li>Data analysis in Python (pandas)</li>
-            <li>Error analysis</li>
-            <li>Modeling: Butler–Volmer kinetics and ohmic drop</li>
-            <li>Web development: Three.js, Plotly</li>
-          </ul>
-          <p class="brief-note">I designed and ran the experiment, wrote the analysis script, fit a physical model to the data, and built this site.</p>
-        </div>
-        <div class="card brief">
-          <h2 class="brief-title">What I’d change next</h2>
-          <ul class="brief-list">
-            <li>1 M KOH electrolyte, which conducts far better than baking soda</li>
-            <li>Rods in a fixed holder, with the wire connections above the liquid</li>
-            <li>A wide funnel over each rod, so fast bubbles can’t escape</li>
-            <li>Runs of 3 to 5 minutes, for several mL of gas per run</li>
-            <li>Current logged every second instead of read once</li>
-          </ul>
-        </div>
-        <div class="card brief brief-me">
-          <h2 class="brief-title">Johnson To</h2>
-          <p>Chemical engineering, UC Berkeley</p>
-          <p class="brief-links">
-            <a class="btn btn-primary" href="https://www.linkedin.com/in/johnsonto7" target="_blank" rel="noopener">LinkedIn</a>
-            <a class="btn btn-ghost btn-outline" href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis" target="_blank" rel="noopener">Code and data</a>
-          </p>
-        </div>
-      </section>
-
-      <nav class="f-toc" aria-label="Full write-up">
-        <span class="f-toc-label">Full write-up</span>
-        <a href="#findings/methods" data-goto="methods">Methods</a>
-        <a href="#findings/theory" data-goto="theory">Theory</a>
-        <a href="#findings/results" data-goto="results">Results</a>
-        <a href="#findings/model" data-goto="model">Model</a>
-        <a href="#findings/errors" data-goto="errors">Error analysis</a>
-        <a href="#findings/data" data-goto="data">Data</a>
-      </nav>
-
-      <!-- ============ Methods ============ -->
-      <section class="f-section" id="methods" aria-labelledby="h-methods">
-        <p class="eyebrow">Methods</p>
-        <h2 id="h-methods" class="f-h2">Experimental setup</h2>
-        <p>An undivided two-electrode cell, run at constant voltage from a DC bench supply, with the gas over each electrode collected by water displacement.</p>
-        <div class="f-split">
-          <dl class="spec-list card">
-            <div><dt>Electrodes</dt><dd>Graphite rods, 6 mm (cathode and anode)</dd></div>
-            <div><dt>Electrolyte</dt><dd>Aqueous NaHCO<sub>3</sub>, 500 mL</dd></div>
-            <div><dt>Independent variable</dt><dd>Cell voltage, 4.0 to 6.5 V in 0.5 V steps</dd></div>
-            <div><dt>Duration</dt><dd>60 s per trial</dd></div>
-            <div><dt>Replicates</dt><dd>n = 3 per voltage, 18 total</dd></div>
-            <div><dt>Measured</dt><dd>Cell current; H<sub>2</sub> volume by water displacement</dd></div>
-            <div><dt>Controlled</dt><dd>Electrolyte volume, run time, electrode material</dd></div>
-          </dl>
-          <figure class="photo photo-main">
-            <img src="assets/photos/web/setup-1400.jpg" srcset="assets/photos/web/setup-800.jpg 800w, assets/photos/web/setup-1400.jpg 1400w" sizes="(max-width: 760px) 100vw, 560px" width="1400" height="1050" loading="lazy" decoding="async"
-                 alt="Bench power supply reading 4.0 volts and 0.055 amps, wired with red and black leads to two graphite electrodes in a beaker of electrolyte with inverted collection tubes.">
-            <figcaption>The apparatus during a 4.0 V run. The supply reads 0.055 A.</figcaption>
-          </figure>
-        </div>
-        <div class="photo-row">
-          <figure class="photo">
-            <img src="assets/photos/web/collection-800.jpg" srcset="assets/photos/web/collection-800.jpg 800w, assets/photos/web/collection-1400.jpg 1400w" sizes="(max-width: 760px) 100vw, 460px" width="800" height="600" loading="lazy" decoding="async"
-                 alt="Close-up of a graphite electrode inside a gas collection tube in the electrolyte, with small bubbles on the electrode surface.">
-            <figcaption>Gas forming on the graphite cathode and collecting in the inverted tube.</figcaption>
-          </figure>
-          <figure class="photo">
-            <img src="assets/photos/web/clip-800.jpg" srcset="assets/photos/web/clip-800.jpg 800w, assets/photos/web/clip-1400.jpg 1400w" sizes="(max-width: 760px) 100vw, 460px" width="800" height="600" loading="lazy" decoding="async"
-                 alt="A red alligator clip gripping the bottom of a graphite rod under the liquid, inside a collection tube.">
-            <figcaption>The clip grips the bottom of the rod, under the liquid. Submerged metal gives the current a second path.</figcaption>
-          </figure>
-        </div>
-        <h3 class="f-h3">Choosing the electrolyte</h3>
-        <p>Preliminary runs in water without added electrolyte produced negligible gas. Water’s low ionic conductivity gives a large ohmic (iR) drop, so almost no current flowed at these voltages. Adding NaHCO<sub>3</sub> as a supporting electrolyte raised conductivity enough for steady gas evolution, and all recorded trials use it. The preliminary runs were observed by eye and are not in the data.</p>
-      </section>
-
-      <!-- ============ Theory ============ -->
-      <section class="f-section" id="theory" aria-labelledby="h-theory">
-        <p class="eyebrow">Theory</p>
-        <h2 id="h-theory" class="f-h2">Two electrons per hydrogen molecule</h2>
-        <p>The hydrogen evolution reaction consumes two electrons per H<sub>2</sub>, so the charge passed sets the most hydrogen a run can make.</p>
-        <dl class="rxn card">
-          <div><dt>Cathode (−)</dt><dd>2H<sub>2</sub>O + 2e<sup>−</sup> <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> H<sub>2</sub> + 2OH<sup>−</sup></dd></div>
-          <div><dt>Anode (+)</dt><dd>2H<sub>2</sub>O <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>−</sup></dd></div>
-          <div><dt>Overall</dt><dd>2H<sub>2</sub>O <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> 2H<sub>2</sub> + O<sub>2</sub></dd></div>
+      <aside class="f-rail">
+        <p class="f-rail-label" id="f-toc-label">On this page</p>
+        <nav class="f-toc" aria-labelledby="f-toc-label">
+          <a href="#findings/summary" data-goto="summary">Summary</a>
+          <a href="#findings/setup" data-goto="setup">1&#8194; Setup</a>
+          <a href="#findings/theory" data-goto="theory">2&#8194; What to expect</a>
+          <a href="#findings/results" data-goto="results">3&#8194; Results</a>
+          <a href="#findings/model" data-goto="model">4&#8194; Model</a>
+          <a href="#findings/errors" data-goto="errors">5&#8194; Error analysis</a>
+          <a href="#findings/next" data-goto="next">6&#8194; Next steps</a>
+          <a href="#findings/data" data-goto="data">Data and code</a>
+        </nav>
+        <dl class="f-facts">
+          <dt>Project</dt><dd>Personal, Jan–May 2026</dd>
+          <dt>Trials</dt><dd>18 (6 voltages × 3)</dd>
+          <dt>Analysis</dt><dd>Python, pandas</dd>
+          <dt>Site</dt><dd>Three.js, Plotly</dd>
+          <dt>Code and data</dt><dd><a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis" target="_blank" rel="noopener">GitHub</a></dd>
         </dl>
-        <p>Applied voltage affects hydrogen output only through current. Raising the voltage further above the sum of the reversible potential and the cell’s losses increases current; at a fixed run time, charge scales with current; and by Faraday’s law, H<sub>2</sub> scales with charge. So H<sub>2</sub> volume against current is the most direct test.</p>
-        <div class="formula card" role="math" aria-label="V H2 equals I times t over 2F, times V m">
-          <span class="f-lhs">V<sub>H<sub>2</sub></sub> =</span>
-          <span class="frac"><span>I · t</span><span>2F</span></span>
-          <span>· V<sub>m</sub></span>
-        </div>
-        <p class="muted small">I = current, t = run time, F = 96,485 C/mol (Faraday constant), V<sub>m</sub> = 24.0 L/mol (ideal-gas molar volume near 20 °C and 1 atm). Faradaic efficiency is measured H<sub>2</sub> volume divided by this prediction.</p>
-        <h3 class="f-h3">Sample calculation: trial 12, 5.5 V</h3>
-        <table class="calc">
-          <tbody>
-            <tr><th scope="row">Charge passed</th><td>0.126 A × 60 s = 7.56 C</td></tr>
-            <tr><th scope="row">Moles of electrons</th><td>7.56 C ÷ 96,485 C/mol = 7.84 × 10<sup>−5</sup> mol</td></tr>
-            <tr><th scope="row">Moles of H<sub>2</sub> (2 e<sup>−</sup> each)</th><td>3.92 × 10<sup>−5</sup> mol</td></tr>
-            <tr><th scope="row">Predicted volume</th><td>3.92 × 10<sup>−5</sup> mol × 24,000 mL/mol = 0.940 mL</td></tr>
-            <tr><th scope="row">Measured volume</th><td>0.830 mL</td></tr>
-            <tr class="calc-result"><th scope="row">Faradaic efficiency</th><td>0.830 ÷ 0.940 = 88.3%</td></tr>
-          </tbody>
-        </table>
-        <p class="muted small">The highest single-trial efficiency of the 18 runs.</p>
-      </section>
+      </aside>
 
-      <!-- ============ Results ============ -->
-      <section class="f-section" id="results" aria-labelledby="h-results">
-        <p class="eyebrow">Results</p>
-        <h2 id="h-results" class="f-h2">Hydrogen tracks current</h2>
-        <p class="muted small">Values are mean ± SD, n = 3; fit parameters are ± one standard error. Every chart is drawn from the raw CSV; the tables in <a href="#findings/data" data-goto="data">Data</a> hold the same numbers.</p>
+      <article class="f-article">
 
-        <figure class="chart-card card">
-          <div class="chart-head">
-            <div>
-              <h3 class="chart-title">H<sub>2</sub> collected vs. current</h3>
-              <p class="chart-sub">Each point is one 60 s trial. Hover a point for its details.</p>
+        <p class="f-eyebrow">Findings · Personal project</p>
+        <h1 class="f-title">Hydrogen from a baking soda cell</h1>
+        <p class="f-sub">How much of the current through a two-rod cell came out as hydrogen, where the rest went, and what I’d change next time.</p>
+        <p class="f-byline">Johnson To · Chemical engineering, UC Berkeley · <a href="https://www.linkedin.com/in/johnsonto7" target="_blank" rel="noopener">LinkedIn</a></p>
+
+        <figure class="f-photos">
+          <div class="f-photo-grid">
+            <div class="f-photo f-photo-a">
+              <img src="assets/photos/web/setup-1400.jpg" srcset="assets/photos/web/setup-800.jpg 800w, assets/photos/web/setup-1400.jpg 1400w" sizes="(min-width: 960px) 490px, 66vw" width="1400" height="1050" loading="lazy" decoding="async"
+                   alt="Bench power supply reading 4.0 volts and 0.055 amps, wired with red and black leads to two graphite electrodes in a beaker of electrolyte with inverted collection tubes.">
+              <span class="f-tag">a</span>
             </div>
-            <ul class="legend" aria-hidden="true">
-              <li><i class="k-dot"></i>Trials</li>
-              <li><i class="k-line k-fit"></i>Fit, 6.74 mL/A</li>
-              <li><i class="k-line k-ref"></i>Faraday’s law, 7.46 mL/A</li>
-            </ul>
+            <div class="f-photo">
+              <img src="assets/photos/web/collection-800.jpg" width="800" height="600" loading="lazy" decoding="async"
+                   alt="Close-up of a graphite electrode inside a gas collection tube in the electrolyte, with small bubbles on the electrode surface.">
+              <span class="f-tag">b</span>
+            </div>
+            <div class="f-photo">
+              <img src="assets/photos/web/clip-800.jpg" width="800" height="600" loading="lazy" decoding="async"
+                   alt="A red alligator clip gripping the bottom of a graphite rod under the liquid, inside a collection tube.">
+              <span class="f-tag">c</span>
+            </div>
           </div>
-          <div class="chart" data-chart="volume" role="img" aria-label="Scatter plot of hydrogen volume against current for 18 trials. The points follow a straight line with slope 6.74 mL per amp, below the Faraday's law line of 7.46 mL per amp."></div>
+          <figcaption class="f-cap"><b>Figure 1.</b> The cell. (a) A 4.0 V run; the supply reads 0.055 A. (b) Hydrogen forming on the graphite cathode and rising into the inverted tube. (c) The clip grips the rod under the liquid, which gives the current a second path through the metal.</figcaption>
         </figure>
-        <h3 class="f-h3">Yield is linear in current, at 90% of theory</h3>
-        <p>A least-squares fit of H<sub>2</sub> volume against current over all 18 trials gives a slope of 6.74 ± 0.16 mL/A for a 60 s run (R² = 0.991). Faraday’s law predicts 7.46 mL/A, so the marginal Faradaic efficiency is 90 ± 2%.</p>
-        <p>The fitted intercept, −0.073 ± 0.022 mL, is below zero by more than three standard errors. That points to a loss that doesn’t depend on current, in every run: H<sub>2</sub> dissolving into the electrolyte, and bubbles that stay stuck to the electrode. A fixed loss is a larger share of a small volume, which explains the low efficiency of the 4.0 V runs (0.28 mL collected on average).</p>
 
-        <figure class="chart-card card">
-          <div class="chart-head">
-            <div>
-              <h3 class="chart-title">Faradaic efficiency vs. voltage</h3>
-              <p class="chart-sub">Mean ± SD of three trials at each voltage, with the trials behind.</p>
-            </div>
-            <ul class="legend" aria-hidden="true">
-              <li><i class="k-dot k-faint"></i>Trials</li>
-              <li><i class="k-dot k-mean"></i>Mean ± SD</li>
-            </ul>
-          </div>
-          <div class="chart" data-chart="efficiency" role="img" aria-label="Mean Faradaic efficiency rises from 66.1 percent at 4.0 V to a peak of 87.7 percent at 5.5 V, then falls to 82.1 percent at 6.0 V and 84.6 percent at 6.5 V, where bubbles escaped the tubes."></div>
-        </figure>
-        <h3 class="f-h3">Efficiency peaks at 5.5 V</h3>
-        <p>Mean Faradaic efficiency rose steadily from 66.1 ± 3.5% at 4.0 V to 87.7 ± 0.6% at 5.5 V. At 6.0 and 6.5 V, fast gas evolution carried bubbles past the mouth of the collection tube (noted for all six of those trials), and efficiency fell to 82.1 ± 0.3% and 84.6 ± 3.2%.</p>
-        <p>The drop above 5.5 V comes from collection, not a change in the chemistry. For this apparatus, 5.5 V gives the highest measured efficiency; higher voltages make hydrogen faster but lose more of it.</p>
+        <!-- ============ Summary ============ -->
+        <h2 id="summary" class="f-first">Summary</h2>
+        <p>I built a water electrolysis cell from two graphite rods in baking soda (NaHCO<sub>3</sub>) solution, ran 18 timed trials from 4.0 to 6.5 V, and measured the hydrogen by water displacement. Hydrogen volume rose in a straight line with current, at 6.74 mL per amp against the 7.46 mL/A that Faraday’s law predicts. Efficiency peaked at 87.7 ± 0.6% at 5.5 V and fell to 66% at 4.0 V, where a fixed loss of about 0.07 mL per run takes a bigger share of a small volume.</p>
 
-        <figure class="chart-card card">
-          <div class="chart-head">
-            <div>
-              <h3 class="chart-title">Current vs. voltage</h3>
-              <p class="chart-sub">Each point is one trial. The fit is extended down to zero current.</p>
-            </div>
-            <ul class="legend" aria-hidden="true">
-              <li><i class="k-dot"></i>Trials</li>
-              <li><i class="k-line k-fit"></i>Fit, 0.057 A/V</li>
-              <li><i class="k-line k-fit k-dash"></i>Extrapolated</li>
-            </ul>
-          </div>
-          <div class="chart" data-chart="current" role="img" aria-label="Current rises linearly with voltage at 0.057 amps per volt. Extending the fit to zero current gives an apparent onset of about 3.1 V, well above the 1.23 V thermodynamic minimum."></div>
-        </figure>
-        <h3 class="f-h3">The apparent onset is about 3.1 V</h3>
-        <p>Current rose linearly with voltage over the tested range, with a slope of 0.057 ± 0.002 A/V (R² = 0.974). Extending the fit to zero current gives an apparent onset of about 3.1 V.</p>
-        <p>The thermodynamic minimum for splitting water is 1.23 V. The extra ~1.9 V goes to activation overpotentials for hydrogen and oxygen evolution on bare graphite, plus ohmic loss in the dilute bicarbonate. The inverse of the slope, about 17 Ω, approximates the total cell resistance in this range. Commercial alkaline electrolyzers cut both losses with concentrated KOH and nickel-based electrodes.</p>
-      </section>
-
-      <!-- ============ Model ============ -->
-      <section class="f-section" id="model" aria-labelledby="h-model">
-        <p class="eyebrow">Model</p>
-        <h2 id="h-model" class="f-h2">Where the voltage goes</h2>
-        <p>The applied voltage is spent on three things in series: the reversible voltage, the push each electrode reaction needs (activation overpotential), and the voltage lost driving ions through the liquid (ohmic loss).</p>
-        <div class="formula card formula-sm" role="math" aria-label="V equals E rev plus eta a plus eta c plus I times R ohm">
-          <span>V = E<sub>rev</sub> + η<sub>a</sub> + η<sub>c</sub> + I · R<sub>Ω</sub></span>
-        </div>
-        <p>Current appears in all three loss terms, so the model solves for it numerically. Two values I didn’t measure are fit to the 18 trials: the exchange current density of graphite (j<sub>0</sub>) and an effective NaHCO<sub>3</sub> concentration (<span data-f="cEff">0.151</span> mol/L). The 3D experiment runs on this same model.</p>
-
-        <div class="f-split f-split-model">
-          <figure class="chart-card card">
-            <div class="chart-head">
-              <div>
-                <h3 class="chart-title">Model vs. measured current</h3>
-                <p class="chart-sub">Measured: mean ± SD at each voltage.</p>
-              </div>
-              <ul class="legend" aria-hidden="true">
-                <li><i class="k-line k-fit"></i>Model</li>
-                <li><i class="k-dot k-mean"></i>Measured</li>
-              </ul>
-            </div>
-            <div class="chart" data-chart="model" role="img" aria-label="The model's current-voltage curve passes through the measured mean currents at all six tested voltages."></div>
-          </figure>
-          <div class="card budget" aria-labelledby="h-budget">
-            <h3 id="h-budget" class="chart-title">Where 5.5 V goes</h3>
-            <p class="chart-sub">Model, at <span data-f="I55">0.139</span> A</p>
-            <ul class="budget-list" data-budget>
-              <li><span class="b-name">Reversible voltage</span><span class="b-val" data-b="rev">1.23 V</span><span class="b-bar"><i data-bw="rev"></i></span></li>
-              <li><span class="b-name">Activation, both electrodes</span><span class="b-val" data-b="act">1.97 V</span><span class="b-bar"><i data-bw="act"></i></span></li>
-              <li><span class="b-name">Ohmic, I · R<sub>Ω</sub></span><span class="b-val" data-b="ohm">2.29 V</span><span class="b-bar"><i data-bw="ohm"></i></span></li>
-            </ul>
-            <p class="small muted">Only the first 1.23 V does chemistry the gas keeps. The rest becomes heat, which is why voltage efficiency at 5.5 V is about 22%.</p>
-          </div>
-        </div>
-
-        <h3 class="f-h3">Assumptions</h3>
-        <ul class="f-list">
-          <li>20 °C, so E<sub>rev</sub> = 1.233 V and V<sub>m</sub> = 24.0 L/mol.</li>
-          <li>Bare 6 mm graphite rods, 50 mm under the liquid, 38 mm apart center to center. Tubes and clips are not modeled.</li>
-          <li>Butler–Volmer kinetics with α = 0.5 (116 mV per decade), the same j<sub>0</sub> at both electrodes.</li>
-          <li>R<sub>Ω</sub> for two parallel rods in a large bath, with conductivity from an extended Onsager equation.</li>
-          <li>The model gives H<sub>2</sub> at 100% Faradaic efficiency. Gas lost above 5.5 V is not modeled.</li>
-        </ul>
-        <h3 class="f-h3">Where the model and data disagree</h3>
-        <p>Modeled current is within <span data-f="modelDev">4.3</span>% of the measured mean at every voltage, inside the spread between repeat trials from hand-set spacing. Measured H<sub>2</sub> falls below the model’s 90% line at every voltage: most at 4.0 V, where the fixed loss per run dominates, and again above 5.5 V, where gas escaped the tubes. The fitted concentration is an effective value that also absorbs current paths through the collection tubes and clips, so it may differ from what was mixed.</p>
-        <p class="f-links"><a href="#experiment">Try the model in the 3D experiment</a> · <a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis/blob/main/MODEL_NOTES.md" target="_blank" rel="noopener">Model notes and derivation</a></p>
-      </section>
-
-      <!-- ============ Error analysis ============ -->
-      <section class="f-section" id="errors" aria-labelledby="h-errors">
-        <p class="eyebrow">Error analysis</p>
-        <h2 id="h-errors" class="f-h2">Five systematic errors, and the fix for each</h2>
-        <p>All 18 trials fell below the Faradaic prediction, so the main errors are systematic and push the result low.</p>
-        <ol class="errors">
-          <li class="card err">
-            <h3>Gas escaping at high current</h3>
-            <p>At 6.0 and 6.5 V, bubbles were seen escaping past the collection tube. This accounts for the drop in efficiency above 5.5 V.</p>
-            <p class="fix"><b>Fix:</b> a wider tube, or a funnel over each electrode feeding the tube.</p>
-          </li>
-          <li class="card err">
-            <h3>A fixed loss in every run</h3>
-            <p>The −0.073 mL intercept means some gas is lost regardless of current, from H<sub>2</sub> dissolving and bubbles sticking to the rod. It is about 17% of the predicted yield at 4.0 V and 5% at 6.5 V.</p>
-            <p class="fix"><b>Fix:</b> runs of 3 to 5 minutes, so the fixed loss is a small share of the total.</p>
-          </li>
-          <li class="card err">
-            <h3>Electrode spacing set by hand</h3>
-            <p>The gap between the rods wasn’t fixed between runs. A smaller gap lowers resistance and visibly raised current, part of the 5–16% spread in current between repeats at each voltage.</p>
-            <p class="fix"><b>Fix:</b> mount the rods in a holder that keeps the gap constant.</p>
-          </li>
-          <li class="card err">
-            <h3>Reading small volumes</h3>
-            <p>13 of the 18 runs collected under 1 mL, so a fixed reading uncertainty is a large relative error.</p>
-            <p class="fix"><b>Fix:</b> longer runs, for several mL of gas each.</p>
-          </li>
-          <li class="card err">
-            <h3>One current reading per run</h3>
-            <p>Current can drift during a run, but charge was computed from a single reading per trial instead of integrating current over time.</p>
-            <p class="fix"><b>Fix:</b> log current every second and integrate it to get the charge.</p>
-          </li>
-        </ol>
-        <p>Separately, a strong supporting electrolyte such as 1 M KOH would cut the ohmic loss, which uses over 40% of the applied voltage at 5.5 V in this cell.</p>
-      </section>
-
-      <!-- ============ Data ============ -->
-      <section class="f-section" id="data" aria-labelledby="h-data">
-        <p class="eyebrow">Data</p>
-        <h2 id="h-data" class="f-h2">The numbers</h2>
-        <p>Mean ± standard deviation of three trials at each voltage. The analysis script (Python, pandas) produces the processed CSV and the same statistics; the charts on this page are drawn from the raw CSV in your browser.</p>
-        <div class="table-wrap card">
-          <table class="data-table" data-table="summary">
-            <caption>Summary by voltage</caption>
-            <thead><tr><th scope="col">Voltage (V)</th><th scope="col">Current (A)</th><th scope="col">H<sub>2</sub> measured (mL)</th><th scope="col">H<sub>2</sub> predicted (mL)</th><th scope="col">Efficiency (%)</th></tr></thead>
-            <tbody><tr><td colspan="5" class="muted">Loading data…</td></tr></tbody>
+        <p class="f-tc" id="table-1"><b>Table 1.</b> Main results.</p>
+        <div class="f-tw">
+          <table class="f-t" aria-labelledby="table-1">
+            <colgroup><col style="width:38%"><col style="width:22%"><col style="width:40%"></colgroup>
+            <thead><tr><th scope="col">Result</th><th scope="col" class="num">Value</th><th scope="col" class="f-ctx">Context</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Peak Faradaic efficiency</th><td class="num"><span data-f="peakFe">87.7 ± 0.6</span>%</td><td class="f-ctx f-mut">At <span data-f="peakV">5.5</span> V, mean of <span data-f="peakN">3</span> trials</td></tr>
+              <tr><th scope="row">Hydrogen per amp (fit)</th><td class="num"><span data-f="volSlope">6.74</span> mL/A</td><td class="f-ctx f-mut">Faraday’s law predicts <span data-f="faraday">7.46</span> mL/A</td></tr>
+              <tr><th scope="row">Fit quality, volume vs. current</th><td class="num"><i>R</i><sup>2</sup> = <span data-f="volR2">0.991</span></td><td class="f-ctx f-mut">Least squares, all <span data-f="nTrials">18</span> trials</td></tr>
+              <tr><th scope="row">Apparent onset voltage</th><td class="num"><span data-f="onset">3.1</span> V</td><td class="f-ctx f-mut">Theoretical minimum is 1.23 V</td></tr>
+            </tbody>
           </table>
         </div>
-        <details class="trials card">
-          <summary>All 18 trials, with notes</summary>
-          <div class="table-wrap">
-            <table class="data-table" data-table="trials">
-              <caption class="sr-only">All trials</caption>
-              <thead><tr><th scope="col">Trial</th><th scope="col">Voltage (V)</th><th scope="col">Current (A)</th><th scope="col">H<sub>2</sub> (mL)</th><th scope="col">Predicted (mL)</th><th scope="col">Efficiency (%)</th><th scope="col">Notes</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </details>
-        <ul class="downloads">
-          <li><a href="data/electrolysis_data.csv" download>Raw data <span>CSV</span></a></li>
-          <li><a href="data/electrolysis_data_processed.csv" download>Processed data <span>CSV</span></a></li>
-          <li><a href="data/electrolysis_summary_by_voltage.csv" download>Summary by voltage <span>CSV</span></a></li>
-          <li><a href="analysis.py" download>Analysis script <span>Python</span></a></li>
-        </ul>
-      </section>
 
-      <footer class="f-foot">
+        <!-- ============ 1 Setup ============ -->
+        <h2 id="setup"><span class="n">1</span>Setup</h2>
+        <p>The cell is one beaker with no divider. Two graphite rods sit in 500 mL of baking soda solution, wired to a DC bench supply held at a constant voltage. Gas from each rod rises into an inverted tube, and I read the hydrogen volume from how much water it pushed out. Figure 1 shows the setup, and Table 2 lists the test conditions.</p>
+
+        <p class="f-tc" id="table-2"><b>Table 2.</b> Test conditions.</p>
+        <div class="f-tw">
+          <table class="f-t" aria-labelledby="table-2">
+            <colgroup><col style="width:34%"><col style="width:66%"></colgroup>
+            <thead><tr><th scope="col">Item</th><th scope="col">Value</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Electrodes</th><td>Graphite rods, 6 mm (cathode and anode)</td></tr>
+              <tr><th scope="row">Electrolyte</th><td>Baking soda (NaHCO<sub>3</sub>) in water, 500 mL</td></tr>
+              <tr><th scope="row">Rod spacing</th><td>About 38 mm center to center, set by hand</td></tr>
+              <tr><th scope="row">Voltages tested</th><td>4.0 to 6.5 V in 0.5 V steps</td></tr>
+              <tr><th scope="row">Run length</th><td>60 s</td></tr>
+              <tr><th scope="row">Repeats</th><td>3 per voltage, 18 in total</td></tr>
+              <tr><th scope="row">Measured</th><td>Cell current; hydrogen volume by water displacement</td></tr>
+              <tr><th scope="row">Kept the same</th><td>Electrolyte volume, run length, electrode material</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Why baking soda</h3>
+        <p>My first runs used plain water and made almost no gas. Pure water has very few ions to carry current, so at these voltages it acts like a large resistor. Baking soda dissolves into Na<sup>+</sup> and HCO<sub>3</sub><sup>−</sup> ions, which carry the current but mostly don’t react at the rods, so the gas is still hydrogen and oxygen from water. I didn’t use table salt because its chloride ions turn into chlorine gas at the anode. The plain-water runs were only watched by eye, so they aren’t in the data.</p>
+
+        <!-- ============ 2 What to expect ============ -->
+        <h2 id="theory"><span class="n">2</span>What to expect: Faraday’s law</h2>
+        <p>Water reacts at both rods (Table 3). Balancing the electrons gives two H<sub>2</sub> for every O<sub>2</sub>, which is why the hydrogen tube fills twice as fast as the oxygen tube.</p>
+
+        <p class="f-tc" id="table-3"><b>Table 3.</b> Reactions at each rod.</p>
+        <div class="f-tw f-tw-gap">
+          <table class="f-t" aria-labelledby="table-3">
+            <colgroup><col style="width:34%"><col style="width:66%"></colgroup>
+            <thead><tr><th scope="col">Where</th><th scope="col">Reaction</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Cathode (−), black lead</th><td class="f-rxn">2H<sub>2</sub>O + 2e<sup>−</sup> → H<sub>2</sub> + 2OH<sup>−</sup></td></tr>
+              <tr><th scope="row">Anode (+), red lead</th><td class="f-rxn">2H<sub>2</sub>O → O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>−</sup></td></tr>
+              <tr><th scope="row">Overall</th><td class="f-rxn">2H<sub>2</sub>O → 2H<sub>2</sub> + O<sub>2</sub></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Every H<sub>2</sub> molecule takes exactly two electrons, so the charge that flows sets the most hydrogen a run can make:</p>
+        <div class="f-eq" role="math" aria-label="V H2 equals I times t over 2 F, times V m">
+          <span><i>V</i><sub>H₂</sub> = <span class="f-frac"><span><i>I</i> · <i>t</i></span><span>2<i>F</i></span></span> · <i>V</i><sub>m</sub></span>
+        </div>
+        <p><i>I</i> is the current in amps, <i>t</i> the run time in seconds, <i>F</i> = 96,485 C/mol the Faraday constant, and <i>V</i><sub>m</sub> = 24.0 L/mol the volume of one mole of gas near 20 °C and 1 atm. Voltage isn’t in the formula. It matters only because a higher voltage pushes more current, which is why I plot hydrogen against current. Faradaic efficiency is the volume I collected divided by this prediction. Table 4 works through trial 12, my best single run.</p>
+
+        <p class="f-tc" id="table-4"><b>Table 4.</b> Worked example, trial 12 (5.5 V, 60 s).</p>
+        <div class="f-tw">
+          <table class="f-t" aria-labelledby="table-4">
+            <colgroup><col style="width:34%"><col style="width:40%"><col style="width:26%"></colgroup>
+            <thead><tr><th scope="col">Step</th><th scope="col">Calculation</th><th scope="col" class="num">Result</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Charge passed</th><td>0.126 A × 60 s</td><td class="num">7.56 C</td></tr>
+              <tr><th scope="row">Moles of electrons</th><td>7.56 C ÷ 96,485 C/mol</td><td class="num">7.84 × 10<sup>−5</sup> mol</td></tr>
+              <tr><th scope="row">Moles of H<sub>2</sub></th><td>2 electrons each</td><td class="num">3.92 × 10<sup>−5</sup> mol</td></tr>
+              <tr><th scope="row">Predicted volume</th><td>× 24,000 mL/mol</td><td class="num">0.940 mL</td></tr>
+              <tr><th scope="row">Measured volume</th><td>Water displacement</td><td class="num">0.830 mL</td></tr>
+              <tr><th scope="row">Faradaic efficiency</th><td>0.830 ÷ 0.940</td><td class="num f-strong">88.3%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ============ 3 Results ============ -->
+        <h2 id="results"><span class="n">3</span>Results</h2>
+        <p class="f-note">Values are mean ± SD of three trials; fit parameters are ± one standard error. Every chart is drawn from the raw CSV.</p>
+
+        <h3>3.1&#8194;Hydrogen tracks current</h3>
+        <figure class="f-fig">
+          <div class="f-chart" data-chart="volume" role="img" aria-label="Scatter plot of hydrogen collected against current for all 18 trials. The points follow a straight-line fit of 6.74 mL per amp, just below the dashed Faraday's law line of 7.46 mL per amp."></div>
+          <figcaption class="f-cap"><b>Figure 2.</b> Hydrogen collected against current, one point per 60 s trial. The solid line is the least-squares fit; the dashed line is what Faraday’s law predicts at 100% efficiency.</figcaption>
+        </figure>
+        <p>A straight-line fit through all 18 trials gives 6.74 ± 0.16 mL of hydrogen per amp for a 60 s run (<i>R</i><sup>2</sup> = 0.991). Faraday’s law predicts 7.46 mL/A, so about 90 ± 2% of each extra amp ends up as hydrogen in the tube.</p>
+        <p>The fit crosses the axis at −0.073 ± 0.022 mL, more than three standard errors below zero. Some gas is lost in every run no matter the current: a little hydrogen dissolves in the water, and some bubbles stay stuck to the rod. That fixed loss is a bigger share of a small volume, which is why the 4.0 V runs (0.28 mL on average) came out so low.</p>
+
+        <h3>3.2&#8194;Efficiency peaks at 5.5 V</h3>
+        <figure class="f-fig">
+          <div class="f-chart" data-chart="efficiency" role="img" aria-label="Faradaic efficiency at each tested voltage, single trials beside the mean of three. The mean rises from 66.1 percent at 4.0 V to a peak of 87.7 percent at 5.5 V, then falls to 82.1 percent at 6.0 V and 84.6 percent at 6.5 V, the shaded range where bubbles escaped the tube."></div>
+          <figcaption class="f-cap"><b>Figure 3.</b> Faradaic efficiency at each voltage. Open circles are single trials, nudged sideways so they don’t overlap; filled squares are the mean ± SD of three. In the shaded range, bubbles escaped the tube.</figcaption>
+        </figure>
+        <p>Mean efficiency climbed from 66.1 ± 3.5% at 4.0 V to 87.7 ± 0.6% at 5.5 V. At 6.0 and 6.5 V, bubbles formed fast enough that some escaped past the mouth of the tube (I noted it in all six of those runs), and efficiency dropped to 82.1 ± 0.3% and 84.6 ± 3.2%. That drop is a collection problem. For this setup, 5.5 V gave the best efficiency; going higher made hydrogen faster but lost more of it. Table 5 has the averages at each voltage.</p>
+
+        <p class="f-tc" id="table-5"><b>Table 5.</b> Averages by voltage (mean ± SD, 3 trials each).</p>
+        <div class="f-tw">
+          <table class="f-t f-t-5" data-table="summary" aria-labelledby="table-5">
+            <colgroup><col style="width:14%"><col style="width:20%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup>
+            <thead><tr><th scope="col">Voltage</th><th scope="col" class="num">Current (A)</th><th scope="col" class="num">H<sub>2</sub> measured (mL)</th><th scope="col" class="num">H<sub>2</sub> predicted (mL)</th><th scope="col" class="num">Efficiency (%)</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">4.0 V</th><td class="num">0.056 ± 0.003</td><td class="num">0.277 ± 0.025</td><td class="num">0.418 ± 0.020</td><td class="num">66.1 ± 3.5</td></tr>
+              <tr><th scope="row">4.5 V</th><td class="num">0.083 ± 0.002</td><td class="num">0.480 ± 0.010</td><td class="num">0.617 ± 0.016</td><td class="num">77.8 ± 0.6</td></tr>
+              <tr><th scope="row">5.0 V</th><td class="num">0.109 ± 0.007</td><td class="num">0.683 ± 0.035</td><td class="num">0.813 ± 0.049</td><td class="num">84.0 ± 0.8</td></tr>
+              <tr class="is-peak"><th scope="row">5.5 V</th><td class="num">0.133 ± 0.009</td><td class="num">0.870 ± 0.053</td><td class="num">0.992 ± 0.066</td><td class="num">87.7 ± 0.6</td></tr>
+              <tr><th scope="row">6.0 V</th><td class="num">0.167 ± 0.008</td><td class="num">1.023 ± 0.050</td><td class="num">1.246 ± 0.056</td><td class="num">82.1 ± 0.3</td></tr>
+              <tr><th scope="row">6.5 V</th><td class="num">0.201 ± 0.017</td><td class="num">1.270 ± 0.122</td><td class="num">1.500 ± 0.123</td><td class="num">84.6 ± 3.2</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3.3&#8194;It takes about 3.1 V to get started</h3>
+        <figure class="f-fig">
+          <div class="f-chart" data-chart="current" role="img" aria-label="Current against voltage for all 18 trials. A straight-line fit of 0.057 amps per volt over 4.0 to 6.5 V, extended down to zero current, reaches it at about 3.1 V, well above the dotted 1.23 V theoretical minimum to split water."></div>
+          <figcaption class="f-cap"><b>Figure 4.</b> Current against voltage. The fit over 4.0–6.5 V (solid) is extended down to zero current (dashed), which it reaches at about 3.1 V. The dotted line marks 1.23 V, the theoretical minimum to split water.</figcaption>
+        </figure>
+        <p>Current rose in a straight line with voltage, at 0.057 ± 0.002 A/V (<i>R</i><sup>2</sup> = 0.974). Extending that line to zero current gives an apparent onset of about 3.1 V, even though splitting water takes only 1.23 V in theory. The extra 1.9 V goes to two losses. Graphite is a slow surface for both reactions, so each rod needs an extra push before gas forms quickly (activation overpotential). The dilute baking soda also resists the current (ohmic loss). The inverse of the slope, about 17 Ω, is roughly the resistance of the whole cell. Industrial electrolyzers cut both losses with strong KOH solutions and nickel electrodes.</p>
+
+        <!-- ============ 4 Model ============ -->
+        <h2 id="model"><span class="n">4</span>Model: where the voltage goes</h2>
+        <p>To check that those two losses explain my data, I wrote a model that splits the applied voltage into three parts in series: the reversible voltage, the push each rod needs (activation overpotential), and the voltage lost driving ions through the liquid (ohmic loss).</p>
+        <div class="f-eq" role="math" aria-label="V equals E rev plus eta a plus eta c plus I times R ohm">
+          <span><i>V</i> = <i>E</i><sub>rev</sub> + <i>η</i><sub>a</sub> + <i>η</i><sub>c</sub> + <i>I</i>·<i>R</i><sub>Ω</sub></span>
+        </div>
+        <p>Current shows up in every loss term, so the model solves for it numerically. Two values I didn’t measure are fit to the 18 trials: the exchange current density of graphite (<i>j</i><sub>0</sub>) and an effective baking soda concentration (<span data-f="cEff">0.151</span> mol/L). The 3D experiment on this site runs on the same model.</p>
+
+        <figure class="f-fig f-fig-model">
+          <div class="f-chart" data-chart="model" role="img" aria-label="The model's current-voltage curve, flat until about 2.5 V and then rising, passes through the measured mean current at each of the six tested voltages, within 4.3 percent."></div>
+          <figcaption class="f-cap"><b>Figure 5.</b> Model against measurement. The line is the model with the two fitted values; squares are the measured mean ± SD at each voltage.</figcaption>
+        </figure>
+        <p>Modeled current lands within <span data-f="modelDev">4.3</span>% of the measured average at every voltage, which is inside the spread between my repeat runs. The fitted concentration is an effective value: it also soaks up current that leaks through the collection tubes and the submerged clips (Figure 1c), so it may not match what I actually mixed.</p>
+
+        <figure class="f-fig f-vb-fig">
+          <div class="f-vb" role="img" aria-label="Bar splitting 5.5 volts into 1.23 volts reversible (22 percent), 1.97 volts activation at both rods (36 percent) and 2.29 volts ohmic loss (42 percent)." data-vb>
+            <div class="f-vb-labels" aria-hidden="true">
+              <div class="f-vb-l" data-bw="rev" style="width:22.4%"><b>Reversible</b><span><span data-b="rev">1.23 V</span> · <span data-bp="rev">22%</span></span><i>stored in the gas</i></div>
+              <div class="f-vb-l" data-bw="act" style="width:35.9%"><b>Activation, both rods</b><span><span data-b="act">1.97 V</span> · <span data-bp="act">36%</span></span><i>push to start the reactions</i></div>
+              <div class="f-vb-l" data-bw="ohm" style="width:41.7%"><b>Ohmic</b><span><span data-b="ohm">2.29 V</span> · <span data-bp="ohm">42%</span></span><i>resistance of the liquid</i></div>
+            </div>
+            <div class="f-vb-bar" aria-hidden="true">
+              <i class="f-vb-rev" data-bw="rev" style="width:22.4%"></i><i class="f-vb-act" data-bw="act" style="width:35.9%"></i><i class="f-vb-ohm" data-bw="ohm" style="width:41.7%"></i>
+            </div>
+            <div class="f-vb-axis" aria-hidden="true">
+              <span style="left:0%">0</span><span style="left:18.18%">1</span><span style="left:36.36%">2</span><span style="left:54.55%">3</span><span style="left:72.73%">4</span><span class="f-vb-nolabel" style="left:90.91%"></span><span style="left:100%">5.5</span>
+            </div>
+            <p class="f-vb-title" aria-hidden="true">Voltage (V)</p>
+          </div>
+          <figcaption class="f-cap"><b>Figure 6.</b> Where 5.5 V goes, from the model at <span data-f="I55">0.139</span> A.</figcaption>
+        </figure>
+        <p>Only the first 1.23 V does chemistry that the gas keeps. The rest becomes heat, so the voltage efficiency at 5.5 V is about 22%. The biggest single loss is the liquid itself.</p>
+
+        <h3>Assumptions</h3>
+        <ul>
+          <li>20 °C, so <i>E</i><sub>rev</sub> = 1.233 V and <i>V</i><sub>m</sub> = 24.0 L/mol.</li>
+          <li>Bare 6 mm rods, 50 mm under the liquid and 38 mm apart. Tubes and clips aren’t modeled.</li>
+          <li>Butler–Volmer kinetics with <i>α</i> = 0.5 (116 mV per decade) and the same <i>j</i><sub>0</sub> at both rods.</li>
+          <li>Resistance of two parallel rods in a large bath, with conductivity from an extended Onsager equation.</li>
+          <li>Hydrogen at 100% Faradaic efficiency. Gas lost above 5.5 V isn’t modeled.</li>
+        </ul>
+        <p><a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis/blob/main/MODEL_NOTES.md" target="_blank" rel="noopener">Model notes and derivation</a> · <a href="#experiment">Try the model in the 3D experiment</a></p>
+
+        <!-- ============ 5 Error analysis ============ -->
+        <h2 id="errors"><span class="n">5</span>Error analysis</h2>
+        <p>All 18 trials came in below the Faraday prediction, so the main errors are systematic and push the result low. Table 6 lists each one with a fix.</p>
+
+        <p class="f-tc" id="table-6"><b>Table 6.</b> Sources of error and how I’d fix them.</p>
+        <div class="f-tw f-tw-gap">
+          <table class="f-t f-t-6" aria-labelledby="table-6">
+            <colgroup><col style="width:24%"><col style="width:44%"><col style="width:32%"></colgroup>
+            <thead><tr><th scope="col">Problem</th><th scope="col">What I saw</th><th scope="col">Fix</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Gas escaping at high current</th><td>Bubbles escaped past the tube at 6.0 and 6.5 V. This explains the drop in efficiency above 5.5 V.</td><td>A wider tube, or a funnel over each rod feeding the tube.</td></tr>
+              <tr><th scope="row">A fixed loss in every run</th><td>The −0.073 mL intercept: hydrogen dissolving and bubbles sticking to the rod. About 17% of the predicted yield at 4.0 V and 5% at 6.5 V.</td><td>Runs of 3 to 5 minutes, so the fixed loss is a small share.</td></tr>
+              <tr><th scope="row">Rod spacing set by hand</th><td>The gap changed between runs. A smaller gap lowers resistance and raised the current, part of the 5–16% spread between repeats.</td><td>A holder that keeps the gap constant.</td></tr>
+              <tr><th scope="row">Reading small volumes</th><td>13 of 18 runs collected under 1 mL, so a fixed reading error is a large relative error.</td><td>Longer runs, for several mL of gas each.</td></tr>
+              <tr><th scope="row">One current reading per run</th><td>Charge came from a single reading, so any drift during the run is missed.</td><td>Log current every second and integrate it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Separately, 1 M KOH instead of baking soda would cut the ohmic loss, which takes over 40% of the applied voltage at 5.5 V (Figure 6).</p>
+
+        <!-- ============ 6 Next steps ============ -->
+        <h2 id="next"><span class="n">6</span>Next steps</h2>
+        <p>If I rebuilt the cell, I’d change five things:</p>
+        <ol>
+          <li>Use 1 M KOH, which conducts far better than baking soda.</li>
+          <li>Hold the rods in a fixed holder, with the wire connections above the liquid.</li>
+          <li>Put a wide funnel over each rod, so fast bubbles can’t escape.</li>
+          <li>Run for 3 to 5 minutes, for several mL of gas per run.</li>
+          <li>Log current every second instead of reading it once.</li>
+        </ol>
+        <p>The Experiment tab has a model of this improved setup next to mine.</p>
+
+        <h3>What I did</h3>
+        <p>I designed and ran the experiment, wrote the analysis script in Python (pandas), fit the electrochemical model (Butler–Volmer kinetics plus ohmic drop), worked through the error analysis, and built this site with Three.js and Plotly.</p>
+
+        <!-- ============ Data and code ============ -->
+        <h2 id="data">Data and code</h2>
+        <p>Every chart on this page is drawn from the raw CSV. The files are also in the <a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis" target="_blank" rel="noopener">GitHub repository</a>.</p>
+        <ul>
+          <li><a href="data/electrolysis_data.csv" download>Raw trial data</a> (CSV)</li>
+          <li><a href="data/electrolysis_data_processed.csv" download>Processed data</a> (CSV)</li>
+          <li><a href="data/electrolysis_summary_by_voltage.csv" download>Summary by voltage</a> (CSV)</li>
+          <li><a href="analysis.py" download>Analysis script</a> (Python)</li>
+        </ul>
+
+        <p class="f-tc" id="table-7"><b>Table 7.</b> All 18 trials. Each run lasted 60 s; predicted volumes use Faraday’s law with that run’s current.</p>
+        <div class="f-tw">
+          <table class="f-t f-t-7" data-table="trials" aria-labelledby="table-7">
+            <colgroup><col style="width:8%"><col style="width:10%"><col style="width:11%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:34%"></colgroup>
+            <thead><tr><th scope="col">Trial</th><th scope="col" class="num">Voltage (V)</th><th scope="col" class="num">Current (A)</th><th scope="col" class="num">H<sub>2</sub> (mL)</th><th scope="col" class="num">Predicted (mL)</th><th scope="col" class="num">Efficiency (%)</th><th scope="col" class="f-notes">Notes</th></tr></thead>
+            <tbody><tr><td colspan="7" class="f-mut">Loading data…</td></tr></tbody>
+          </table>
+        </div>
+
+      </article>
+    </div>
+
+    <footer class="f-foot">
+      <div class="f-foot-in">
         <p>Hydrogen electrolysis, a personal project by Johnson To, UC Berkeley chemical engineering.</p>
         <p><a href="https://www.linkedin.com/in/johnsonto7" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis" target="_blank" rel="noopener">GitHub</a></p>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </main>
 
   <script src="js/model.js"></script>

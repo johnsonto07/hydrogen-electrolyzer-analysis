@@ -23,7 +23,7 @@ A benchtop water electrolysis cell with graphite electrodes and a baking soda el
 - `analysis.py`: pandas/matplotlib analysis. Writes the processed CSVs in `data/` and the static figures in `assets/graphs/`.
 - `test.html`: model checks with pass/fail, run in the browser.
 - `assets/photos/`: lab photos (`web/` holds the compressed copies the page uses).
-- `assets/fonts/`: Manrope, Rubik and IBM Plex Mono (SIL Open Font License, license files next to the fonts).
+- `assets/fonts/`: Manrope, Rubik and IBM Plex Mono for the site, Newsreader and IBM Plex Sans for the Findings write-up (SIL Open Font License, license files next to the fonts).
 - `vendor/`: Three.js (MIT) and Plotly.js basic (MIT), served from this repo.
 - `REBUILD_PROMPT.md`, `assets/reference/`: the brief and mockups this version of the site was built from.
 
