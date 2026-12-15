@@ -15,7 +15,7 @@ A benchtop water electrolysis cell with graphite electrodes and a baking soda el
 - `js/scene/`: the 3D scene (apparatus, bubbles, power supply knobs, picking and popups, pouring water, adding baking soda, dragging the rod).
 - `js/scene/improved.js`: the "Improved setup": 1 M KOH, rods in a fixed holder, a wide funnel into each 50 mL tube. Its numbers are model predictions, not measurements.
 - `js/trial.js`: the timed trial (60 s for my setup; 3 min with a current reading every second for the improved one).
-- `js/intro.js`, `js/scene/introBuild.js`: the first-visit intro. It plays once per browser; add `?intro` to the address to see it again.
+- `js/intro.js`, `js/scene/introBuild.js`: the intro. It plays on the first visit and again whenever the page is reloaded; adding `?intro` to the address also plays it.
 - `js/sound.js`: small synthesized sounds (Web Audio, no files), with an on/off button that is remembered.
 - `js/content/parts.js`: the text for each part's tooltip and popup.
 - `js/findings/`: the Findings tab (statistics, charts, tables).

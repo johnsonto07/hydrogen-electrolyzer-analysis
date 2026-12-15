@@ -4,8 +4,8 @@
 // everything purple. Then scene/introBuild.js takes over in 3D: molecules fly
 // into the scene and the parts pop in.
 //
-// The <head> script decides whether to play (first visit, no reduced motion,
-// Experiment tab) and sets html.intro-on. Any click, key, wheel or touch skips it.
+// The <head> script decides whether to play (first visit or a reload, no
+// reduced motion, Experiment tab) and sets html.intro-on. Any click, key, wheel or touch skips it.
 // Everything is driven by one clock, so the whole intro can be paused or
 // jumped to a moment (window.__intro, for checking it).
 import { sound } from './sound.js';

@@ -19,12 +19,17 @@
   <link rel="modulepreload" href="vendor/three/three.module.js">
   <link rel="stylesheet" href="css/site.css">
   <script>
-    // First-visit intro: only on the Experiment tab, never with reduced motion.
-    // ?intro plays it again. If the script that runs it never starts, it is dropped.
+    // Intro: plays on the first visit and again on every reload (F5, Ctrl+R,
+    // Ctrl+Shift+R), or with ?intro. Only on the Experiment tab, never with
+    // reduced motion. If the script that runs it never starts, it is dropped.
     (function (d) {
-      var seen = false, h = location.hash.slice(1);
+      var seen = false, reload = false, h = location.hash.slice(1);
       try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}
-      if (/[?&]intro\b/.test(location.search)) seen = false;
+      try {
+        var nav = performance.getEntriesByType('navigation')[0];
+        reload = nav ? nav.type === 'reload' : performance.navigation.type === 1;
+      } catch (e) {}
+      if (reload || /[?&]intro\b/.test(location.search)) seen = false;
       var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (seen || reduce || (h && h !== 'experiment')) return;
       d.classList.add('intro-on');
