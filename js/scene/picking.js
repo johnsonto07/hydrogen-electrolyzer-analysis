@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 // Parts that sit inside the beaker win over the beaker glass in front of them.
 const INNER = new Set(['cathode', 'anode', 'tubeH2', 'tubeO2', 'clips', 'leads']);
+// parts you drag (knobs turn, the anode slides) show a grab cursor
+const GRAB = new Set(['knob_vCoarse', 'knob_vFine', 'anode', 'tubeO2']);
 
 export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
   const roots = new Map(); // part id -> [objects]
@@ -98,7 +100,7 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
         if (id !== hovered) {
           hovered = id;
           canvas.classList.toggle('is-pointing', !!id);
-          canvas.classList.toggle('is-grab', id === 'knob_vCoarse' || id === 'knob_vFine');
+          canvas.classList.toggle('is-grab', GRAB.has(id));
           if (!selected && id) setOutline(id);
         }
         if (id && !selected) ui.showTooltip(id, pointer.x, pointer.y); else ui.hideTooltip();

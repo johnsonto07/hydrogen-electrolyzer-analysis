@@ -3,7 +3,7 @@
 // compares Faraday's law, the volume expected at my measured efficiency, and
 // what I actually collected at that voltage.
 import * as State from './state.js';
-import { opFromState, measuredAt, testedRange, bracket } from './physics.js';
+import { opFromState, measuredAt, testedRange, bracket, isOriginalSetup, startSodaG } from './physics.js';
 
 const M = window.H2Model;
 const RUN_S = 60;          // every one of my trials was 60 s
@@ -45,6 +45,7 @@ export function createTrial({ scene, ui, onPhase }) {
 
   function start() {
     if (phase === 'running' || phase === 'refill') return;
+    if (scene.busy && scene.busy()) { ui.toast('One moment, still pouring'); return; }
     hideResult();
     op = opFromState(State.get());
     State.lock('trial');
@@ -148,11 +149,13 @@ export function createTrial({ scene, ui, onPhase }) {
   /* ---------- result card ---------- */
   function showResult() {
     const V = op.V;
-    const tested = measuredAt(V);
+    const testedV = measuredAt(V);
+    const same = isOriginalSetup(State.get());
+    const tested = same ? testedV : null;     // only compare with my runs when the setup matches them
     const [lo, hi] = testedRange();
     const expected = op.vol60Measured, predicted = op.vol60;
     const fePct = f(op.fe * 100, 1);
-    const feText = tested ? `my measured ${fePct}%` : V >= lo && V <= hi ? `my interpolated ${fePct}%` : `an assumed ${fePct}%`;
+    const feText = testedV ? `my measured ${fePct}%` : V >= lo && V <= hi ? `my interpolated ${fePct}%` : `an assumed ${fePct}%`;
     $('[data-result-title]').textContent = `${f(V, 2)} V for 60 s`;
 
     const max = Math.max(predicted, expected, tested ? tested.H + tested.Hsd : 0, 1e-6);
@@ -202,6 +205,8 @@ export function createTrial({ scene, ui, onPhase }) {
     let note;
     if (op.I < 1e-4) {
       note = 'Below the ~3.1 V onset the cell passes almost no current, so almost no gas collects.';
+    } else if (!same) {
+      note = `You changed the setup, so there’s no real run to compare with. My runs used 500 mL, about ${f(startSodaG(), 1)} g of baking soda and 38 mm spacing; the current here (${f(op.I, 3)} A) is the model’s.`;
     } else if (tested) {
       const diff = Math.abs(op.I - tested.I) / tested.I * 100;
       note = `This run uses the model’s current, ${f(op.I, 3)} A. My real runs at ${f(V, 1)} V averaged ${f(tested.I, 3)} A (${f(diff, 0)}% apart), which is why the last two numbers differ a little.`;

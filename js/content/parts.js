@@ -15,7 +15,7 @@ export const PARTS = {
   },
   beaker: {
     name: '1000 mL beaker',
-    line: 'Holds 500 mL of baking soda solution, the electrolyte.',
+    line: 'Holds the baking soda solution, the electrolyte.',
     kicker: 'Cell',
     body: `
       <p>A plain glass beaker holds everything. Both rods sit in the same liquid, so this is an "undivided" cell: there's no wall between the two sides.</p>
@@ -45,7 +45,9 @@ export const PARTS = {
       <h3>Role in the reaction</h3>
       <p>Electrons are pulled out of water here: 2H<sub>2</sub>O → O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>−</sup>. Each O<sub>2</sub> takes 4 electrons and each H<sub>2</sub> takes 2, so you get half as much oxygen as hydrogen.</p>
       <p class="spec"><b>My spec:</b> 6 mm graphite rod, same as the cathode.</p>
-      <p class="note">Hand-set spacing between the two rods changed from run to run, which spread the current by 5–16% between repeats.</p>`,
+      <p class="note">Hand-set spacing between the two rods changed from run to run, which spread the current by 5–16% between repeats.</p>
+      <h3>Try it</h3>
+      <p>Drag this rod sideways. Closer rods leave less liquid for the current to cross, so less voltage is lost there and more current flows.</p>`,
     learn: 'reactions',
   },
   tubeH2: {
@@ -95,7 +97,8 @@ export const PARTS = {
     kicker: 'Supplies',
     body: `
       <p>A small beaker of plain water. Adding it raises the liquid level, which puts more of each rod underwater (more current), but also dilutes the baking soda (less conductive).</p>
-      <p class="spec">Pouring comes in a later stage of this site.</p>`,
+      <h3>Try it</h3>
+      <p>Click the beaker to pour 100 mL into the cell, or hold to keep pouring. The cell is 10.4 cm across inside, so 100 mL raises the level about 1.2 cm. Fill it past the rim and it spills.</p>`,
     learn: 'electrolyte',
   },
   bag: {
@@ -106,7 +109,9 @@ export const PARTS = {
       <p>Ordinary baking soda. Dissolved in water, it splits into Na<sup>+</sup> and HCO<sub>3</sub><sup>−</sup> ions, which carry charge between the rods.</p>
       <h3>Why it's needed</h3>
       <p>My first runs used plain water and made almost no gas. Water has very few ions, so most of the voltage was lost pushing current through it. Adding baking soda fixed that.</p>
-      <p class="spec"><b>My spec:</b> the concentration wasn't recorded; the model fits about 0.15 mol/L as an effective value.</p>`,
+      <p class="spec"><b>My spec:</b> the concentration wasn't recorded; the model fits about 0.15 mol/L as an effective value.</p>
+      <h3>Try it</h3>
+      <p>Click the bag to add 1 g. More ions means the solution conducts better and more current flows. Water holds about 96 g per litre at 20 °C; past that, extra powder sits on the bottom.</p>`,
     learn: 'electrolyte',
   },
   knob_vCoarse: {

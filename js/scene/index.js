@@ -10,6 +10,10 @@ import { createPicker } from './picking.js';
 import { createSupplyControls } from './supplyControls.js';
 import { createBubbles } from './bubbles.js';
 import { createLeadPulses } from './leadPulse.js';
+import { createPour } from './pour.js';
+import { createSoda } from './soda.js';
+import { createSpacing } from './spacing.js';
+import { cableGeometry } from './shapes.js';
 import * as State from '../state.js';
 import { opFromState } from '../physics.js';
 
@@ -59,13 +63,15 @@ export function createExperimentScene(canvas, ui) {
     v(-(R - 0.3), rim + 0.75, 1.9), v(-4.6, rim - 0.4, 1.6), v(-4.5, 9.0, 1.4),
     v(-4.35, 3.2, 1.0), cT,
   ], COLORS.wireBlack);
-  const p = postTip(posts.pos), aT = tailOf(anode);
-  const red = buildLead([
+  const p = postTip(posts.pos);
+  // the red lead's last stretch follows the anode when it is dragged sideways (dx, cm)
+  const redPoints = (aT, dx) => [
     p, p.clone().add(v(0.3, -0.4, 1.6)), v(p.x + 0.9, 0.24, p.z + 3.6),
     v(-7.4, 0.24, 3.0), v(-7.2, 0.24, -1.4), v(-6.3, 5.0, -3.1), v(-5.2, 12.8, -3.4),
-    v(-3.9, rim + 0.75, -3.4), v(-3.3, rim - 0.6, -3.1), v(-1.8, 9.5, -3.3),
-    v(0.6, 4.2, -3.1), v(1.5, 1.9, -2.6), aT,
-  ], COLORS.wireRed);
+    v(-3.9, rim + 0.75, -3.4), v(-3.3, rim - 0.6, -3.1), v(-1.8 + dx * 0.35, 9.5, -3.3),
+    v(0.6 + dx * 0.75, 4.2, -3.1), v(1.5 + dx, 1.9, -2.6), aT,
+  ];
+  const red = buildLead(redPoints(tailOf(anode), 0), COLORS.wireRed);
   scene.add(black, red);
 
   const tickers = new Set();
@@ -94,13 +100,49 @@ export function createExperimentScene(canvas, ui) {
     pulses.update(dt, Ivis);
   });
 
+  // --- the cell's setup: liquid level, baking soda, rod spacing ---
+  const anodeX0 = anode.position.x;
+  const rimLimit = GEO.beakerRIn - GEO.tube.rOut - 0.25;   // the tube top must stay inside the glass
+  let lastSpacing = null, leadDirty = false;
+  function applySetup(s) {
+    beaker.userData.parts.setLevel(s.levelMl);
+    if (s.spacingMm !== lastSpacing) {
+      lastSpacing = s.spacingMm;
+      const x = cathode.position.x + s.spacingMm / 10;
+      // lean less as it moves out, so the tube top stays inside the beaker
+      const tilt = Math.min(GEO.rod.tilt, Math.atan((rimLimit - x) / GEO.tube.topU));
+      anode.userData.parts.place(x, tilt);
+      leadDirty = true;
+    }
+  }
+  applySetup(State.get());
+  State.subscribe(applySetup);
+  tickersAdd(() => {
+    if (!leadDirty) return;
+    leadDirty = false;
+    anode.updateMatrixWorld(true);
+    const { geometry, curve } = cableGeometry(redPoints(tailOf(anode), anode.position.x - anodeX0), 0.23, 260);
+    red.geometry.dispose();
+    red.geometry = geometry;
+    red.userData.curve = curve;
+    renderer.shadowMap.needsUpdate = true;
+  });
+
+  let busyCount = 0;
+  const onBusy = (on) => { busyCount = Math.max(0, busyCount + (on ? 1 : -1)); };
+  const pour = createPour({ canvas, controls, picker, small, scene, ui, st, onBusy });
+  const sodaFx = createSoda({ canvas, picker, bag, scene, ui, st, onBusy });
+  createSpacing({ canvas, controls, camera, picker, ui });
+  tickersAdd((dt) => { pour.tick(dt); sodaFx.tick(dt); });
+
   // --- loop ---
   const timer = new THREE.Timer();
   let running = true;
   function frame() {
     if (!running) return;
     timer.update();
-    const dt = Math.min(timer.getDelta(), 0.1);
+    // __timeScale only exists for automated checks (headless browsers draw slowly)
+    const dt = Math.min(timer.getDelta(), 0.1) * (window.__timeScale || 1);
     controls.update(dt);
     picker.update(dt);
     for (const t of tickers) t(dt);
@@ -185,6 +227,12 @@ export function createExperimentScene(canvas, ui) {
     pulses,
     trial: trialView,
     flyTo,
+    pour: (ml) => pour.pour(ml),
+    addSoda: () => sodaFx.add(),
+    busy: () => pour.busy() || sodaFx.busy(),
+    get smallMl() { return pour.smallMl; },
+    get pourPhase() { return pour.phase; },
+    resetSetup() { pour.reset(); },
     resetView() { flyTo(st.homeTarget(), st.homePosition()); },
     addTicker: (f) => tickers.add(f),
     removeTicker: (f) => tickers.delete(f),

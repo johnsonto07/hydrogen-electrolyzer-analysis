@@ -36,6 +36,7 @@ export function createStage(canvas) {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
+  renderer.localClippingEnabled = true;   // the tipping water beaker cuts its water at the surface
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();

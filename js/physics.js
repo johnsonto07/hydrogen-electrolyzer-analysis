@@ -72,8 +72,58 @@ export function bracket(V) {
   return null;
 }
 
-// The operating point for the current settings. Stage 5 adds the electrolyte
-// level, concentration and rod spacing here; for now only the voltage varies.
+/* ---------- the cell's setup: liquid level, baking soda, rod spacing ---------- */
+// These turn the scene's settings into the model's inputs (concentration,
+// wetted rod area, spacing). The geometry matches the 3D scene (scene/apparatus.js).
+
+export const SODA_M = 84.01;          // g/mol, NaHCO3 (IUPAC standard atomic weights)
+// Solubility of NaHCO3 in water at 20 °C: about 9.6 g per 100 g of water
+// (CRC Handbook of Chemistry and Physics, "Aqueous Solubility of Inorganic Compounds").
+export const SODA_SAT_G_PER_L = 96;
+export const START_ML = 500;          // my runs: 500 mL in a 1000 mL beaker
+export const START_SPACING_MM = 38;   // centre to centre at the rod bottoms
+export const SPACING_RANGE = [18, 60]; // mm; closer and the tubes touch, wider and they hit the glass
+// Inside cross-section of the main beaker: 10.44 cm across, like a standard
+// 1000 mL beaker, so every 85.6 mL raises the level 1 cm.
+export const BEAKER_AREA_CM2 = Math.PI * 5.22 * 5.22;
+export const RIM_ML = 1138;           // the level reaches the rim here; more spills over
+const ROD_TILT = 0.17;                // rad from vertical, as in the scene
+const START_LEN_MM = 50;              // immersed rod length at 500 mL (model default, my estimate)
+const MAX_LEN_MM = 79;                // the whole rod is under once the level passes its top
+const ROD_D = 6;                      // mm
+
+// grams of baking soda that give the model's fitted concentration in 500 mL
+export function startSodaG() { return M.fitted.cEff * (START_ML / 1000) * SODA_M; }
+
+// Rod length under the surface, mm. Raising the level by h wets h / cos(tilt) more rod.
+export function immersedMm(levelMl) {
+  const dhCm = (levelMl - START_ML) / BEAKER_AREA_CM2;
+  return Math.min(MAX_LEN_MM, Math.max(3, START_LEN_MM + dhCm * 10 / Math.cos(ROD_TILT)));
+}
+export function areaMm2(levelMl) {
+  const L = immersedMm(levelMl);
+  return Math.PI * ROD_D * L + Math.PI * ROD_D * ROD_D / 4;
+}
+// Dissolved and undissolved baking soda, and the concentration of what dissolved.
+export function soda(s) {
+  const L = s.levelMl / 1000;
+  const g = s.sodaG ?? startSodaG();
+  const dissolved = Math.min(g, SODA_SAT_G_PER_L * L);
+  return { g, dissolved, undissolved: g - dissolved, c: dissolved / SODA_M / L };
+}
+// true while the setup is the one I measured (so my real runs compare directly)
+export function isOriginalSetup(s) {
+  return Math.abs(s.levelMl - START_ML) < 0.5
+    && Math.abs((s.sodaG ?? startSodaG()) - startSodaG()) < 1e-6
+    && Math.abs((s.spacingMm ?? START_SPACING_MM) - START_SPACING_MM) < 0.01;
+}
+
+// The operating point for the current settings: model current at this voltage
+// for the level, concentration and spacing in the beaker.
 export function opFromState(s) {
-  return operatingPoint(s.V);
+  return operatingPoint(s.V, {
+    c: soda(s).c,
+    areaMm2: areaMm2(s.levelMl),
+    spacingMm: s.spacingMm ?? START_SPACING_MM,
+  });
 }

@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { COLORS, matte, glass, liquid, liquidSurface, blobShadow } from './materials.js';
 import { vesselGeometry, roundedCylinder, bandGeometry, cableGeometry, alignY } from './shapes.js';
 import { graduationTexture, supplyFaceTexture, SegmentDisplay, bagLabelTexture } from './textures.js';
+import { surfaceFor, makeTiltForVolume } from './tiltVolume.js';
 
 // Geometry shared with later stages (liquid level, tube filling, spacing).
 // Graduation decals and the thin tubes live on their own layer: the main camera
@@ -404,8 +405,17 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   tail.position.set(2.75, 0, 0);
   clip.add(tail);
 
+  // move the rod bottom to x (cm) and lean it by tilt (radians from vertical)
+  function place(x, tilt) {
+    frame.position.x = x;
+    dir.set(side * Math.sin(tilt), Math.cos(tilt), -0.04).normalize();
+    alignY(frame, dir);
+    frame.userData.tilt = tilt;
+  }
+  frame.userData.tilt = GEO.rod.tilt;
+
   frame.userData.parts = {
-    rod, tubeGroup, clip, tail, dir, setGas, setGasMl, gasTopY, showGhost, mlPerCm, side,
+    rod, tubeGroup, clip, tail, dir, place, setGas, setGasMl, gasTopY, showGhost, mlPerCm, side,
     liquidTop: () => liquidTop,  // where rising bubbles reach the trapped gas, along the tube
   };
   return frame;
@@ -428,26 +438,65 @@ export function buildSmallBeaker() {
   const gl = new THREE.Mesh(vesselGeometry({ ...B, cOut: 0.6, cIn: 0.4, segs: 72 }), glass());
   gl.renderOrder = 10;
   g.add(gl);
-  const rL = B.rOut - B.wall - 0.03;
-  const geo = new THREE.CylinderGeometry(rL, rL, 1, 64, 1, true);
-  geo.translate(0, 0.5, 0);
-  const water = new THREE.Mesh(geo, liquid({ color: COLORS.water, min: 0.07, max: 0.3, emissive: 0x2a2240 }));
+
+  // The water stays flat when the beaker tips to pour: a full-height wall cut
+  // off at the surface height, and a surface disc (stretched into the ellipse a
+  // flat plane makes across a tilted cylinder) cut off at the floor and rim.
+  const rL = B.rOut - B.wall - 0.03, y0 = B.floor, y1 = B.h - 0.06;
+  const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);      // keeps y below the surface
+  const floorPl = new THREE.Plane(), rimPl = new THREE.Plane();
+  const wallMat = liquid({ color: COLORS.water, min: 0.07, max: 0.3, emissive: 0x2a2240 });
+  wallMat.clippingPlanes = [cut];
+  const wallGeo = new THREE.CylinderGeometry(rL, rL, y1 - y0, 64, 1, true);
+  wallGeo.translate(0, (y0 + y1) / 2, 0);
+  const water = new THREE.Mesh(wallGeo, wallMat);
   water.renderOrder = 2;
-  const surf = new THREE.Mesh(new THREE.CircleGeometry(rL, 64), liquidSurface(0xddd3f0, 0.38));
-  surf.rotation.x = -Math.PI / 2;
+  const surfMat = liquidSurface(0xddd3f0, 0.38);
+  surfMat.clippingPlanes = [floorPl, rimPl];
+  const surf = new THREE.Mesh(new THREE.CircleGeometry(rL, 64), surfMat);
   surf.renderOrder = 3;
+  // OutlinePass ignores clipping planes, so the stretched surface would draw
+  // a long ellipse outline; the glass outline is enough.
+  water.userData.noOutline = surf.userData.noOutline = true;
   g.add(water, surf);
   const area = Math.PI * rL * rL;
-  function setMl(ml) {
-    const hgt = Math.max(0.02, ml / area);
-    water.position.y = B.floor;
-    water.scale.y = hgt;
-    surf.position.y = B.floor + hgt;
+  const tiltFor = makeTiltForVolume(rL, y0, y1);
+
+  const O = new THREE.Vector3(), axis = new THREE.Vector3(), qW = new THREE.Quaternion();
+  const qFlat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const ctr = new THREE.Vector3();
+  let ml = 150;
+  // Call after moving or tipping the beaker (rotation about world z only).
+  function updateWater() {
+    g.updateMatrixWorld(true);
+    g.getWorldPosition(O);
+    g.getWorldQuaternion(qW);
+    axis.set(0, 1, 0).applyQuaternion(qW);
+    const th = Math.atan2(-axis.x, axis.y);          // tip toward -x is positive
+    const empty = ml < 0.05;
+    water.visible = surf.visible = !empty;
+    if (empty) return;
+    const w = surfaceFor(ml, th, rL, y0, y1);         // height above the origin
+    cut.constant = O.y + w;
+    // floor and rim planes, so the surface stays inside the glass
+    floorPl.normal.copy(axis); floorPl.constant = -(axis.dot(O) + y0);
+    rimPl.normal.copy(axis).negate(); rimPl.constant = axis.dot(O) + y1;
+    // surface: flat in the world, centred where the axis crosses it
+    const c = Math.cos(th);
+    const along = Math.abs(c) > 0.04 ? w / c : (y0 + y1) / 2;
+    ctr.copy(O).addScaledVector(axis, along);
+    ctr.y = O.y + w;
+    g.worldToLocal(surf.position.copy(ctr));
+    surf.quaternion.copy(qW).invert().multiply(qFlat);
+    surf.scale.set(1 / Math.max(Math.abs(c), 0.04), 1, 1);
   }
-  setMl(150);
+  function setMl(v) { ml = Math.max(0, v); updateWater(); }
+  // the outside edge of the rim on the pouring side, in local coordinates
+  const lip = new THREE.Vector3(-B.rOut, B.h, 0);
+
   // small marks
   const marks = [];
-  for (let ml = 50; ml <= 200; ml += 50) marks.push({ v: (ml / area) / (B.h - B.floor - 0.8), len: ml % 100 === 0 ? 1 : 0.55, label: ml % 100 === 0 ? String(ml) : '' });
+  for (let m = 50; m <= 200; m += 50) marks.push({ v: (m / area) / (B.h - B.floor - 0.8), len: m % 100 === 0 ? 1 : 0.55, label: m % 100 === 0 ? String(m) : '' });
   const grad = new THREE.Mesh(
     bandGeometry(B.rOut + 0.01, B.floor, B.h - 0.8, 1.2, -0.3),
     new THREE.MeshBasicMaterial({ map: graduationTexture(marks, { w: 256, h: 512, font: 34, x0: 0.15 }), transparent: true, depthWrite: false })
@@ -455,8 +504,13 @@ export function buildSmallBeaker() {
   grad.renderOrder = 11;
   grad.layers.set(DECAL_LAYER);
   g.add(grad);
-  g.add(blobShadow(B.rOut * 1.55, 0.55));
-  g.userData.parts = { setMl, area, B };
+  const shadow = blobShadow(B.rOut * 1.55, 0.55);
+  g.add(shadow);
+  g.userData.parts = {
+    setMl, updateWater, area, B, lip, tiltFor, shadow,
+    get ml() { return ml; },
+    capacity: area * (y1 - y0),
+  };
   return g;
 }
 

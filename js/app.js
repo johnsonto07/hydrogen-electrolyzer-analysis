@@ -2,7 +2,10 @@
 import { PARTS } from './content/parts.js';
 import { loadTrials } from './data.js';
 import * as State from './state.js';
-import { setTrials, opFromState, measuredAt, testedRange } from './physics.js';
+import {
+  setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
+  START_ML, START_SPACING_MM, SPACING_RANGE,
+} from './physics.js';
 
 const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
@@ -46,10 +49,12 @@ showView(location.hash.slice(1));
 const ONSET_V = 3.1;   // apparent onset from the linear fit of current vs voltage
 function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d) : '–'; }
 function setR(k, t) { $$(`[data-r="${k}"]`).forEach((el) => { el.textContent = t; }); }
+function setS(k, t) { $$(`[data-s="${k}"]`).forEach((el) => { el.textContent = t; }); }
 function updateReadout() {
   if (!M.fitted.fitted) return;
-  const V = State.get().V;
-  const r = opFromState(State.get());
+  const s = State.get();
+  const V = s.V;
+  const r = opFromState(s);
   const flowing = r.I > 1e-4;
   const [lo, hi] = testedRange();
   setR('V', fmt(r.V, 2));
@@ -69,7 +74,16 @@ function updateReadout() {
   else if (V < lo) note = 'Above onset but below my tested range: the model’s estimate.';
   else if (tested) note = `I tested ${fmt(V, 1)} V: ${tested.n} trials, mean efficiency ${fmt(tested.fe * 100, 1)}%.`;
   else note = `Between my tested voltages (${fmt(lo, 1)}–${fmt(hi, 1)} V, every 0.5 V).`;
+  if (!isOriginalSetup(s)) note = 'Setup changed from my runs: the current is the model’s, the efficiency is still my measured value at this voltage.';
   setR('note', note);
+
+  // setup values
+  const k = soda(s);
+  setS('level', fmt(s.levelMl, 0));
+  setS('soda', fmt(k.g, 1));
+  setS('conc', fmt(k.c, 3));
+  setS('spacing', fmt(s.spacingMm, 0));
+  $('[data-setup-reset]').hidden = isOriginalSetup(s) && s.spilledMl === 0;
 
   const sl = $('[data-vscale]');
   sl.style.setProperty('--v', String(V / State.V_MAX));
@@ -116,6 +130,29 @@ function initScale() {
   sl.addEventListener('pointercancel', end);
 }
 
+/* ---------------- setup buttons (same actions as the 3D objects) ---------------- */
+function initSetup() {
+  const box = $('[data-setup]');
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'pour' || act === 'soda') {
+      if (!scene) return;
+      if (State.locked()) { ui.toast('Settings stay fixed while a trial runs'); return; }
+      if (act === 'pour') scene.pour(100); else scene.addSoda();
+    } else {
+      const s = State.get().spacingMm + (act === 'apart' ? 2 : -2);
+      State.set({ spacingMm: Math.min(SPACING_RANGE[1], Math.max(SPACING_RANGE[0], s)) }, 'button');
+    }
+  });
+  $('[data-setup-reset]').addEventListener('click', () => {
+    if (scene && scene.busy()) { ui.toast('One moment, still pouring'); return; }
+    const ok = State.set({ levelMl: START_ML, sodaG: startSodaG(), spacingMm: START_SPACING_MM, spilledMl: 0 }, 'reset');
+    if (ok !== false && scene) scene.resetSetup();
+  });
+}
+
 /* ---------------- tooltip + popup ---------------- */
 const tt = $('[data-tooltip]');
 const pop = $('[data-popup]');
@@ -130,7 +167,14 @@ const ui = {
   },
   showTooltip(id, x, y) {
     const p = PARTS[id];
-    if (p) ui.showTip(p.name, p.line, x, y);
+    tipId = id;
+    if (p) ui.showTip(p.name, LIVE_LINES[id] ? LIVE_LINES[id]() : p.line, x, y);
+  },
+  // keep a live tooltip current while water pours or soda is added
+  refreshTip() {
+    if (!tt.classList.contains('is-on') || !LIVE_LINES[tipId]) return;
+    const el = $('[data-tt-line]', tt), line = LIVE_LINES[tipId]();
+    if (el.textContent !== line) el.textContent = line;
   },
   showTip(name, line, x, y) {
     $('[data-tt-name]', tt).textContent = name;
@@ -145,6 +189,7 @@ const ui = {
     requestAnimationFrame(() => tt.classList.add('is-on'));
   },
   hideTooltip() {
+    tipId = null;
     tt.classList.remove('is-on');
   },
   openPopup(id, x, y) {
@@ -194,6 +239,19 @@ const ui = {
     if (scene) scene.picker?.clearSelection();
   },
 };
+// tooltips that show the current setup
+const LIVE_LINES = {
+  waterBeaker: () => `${fmt(scene ? scene.smallMl : 150, 0)} mL of water. Click to pour 100 mL, or hold to keep pouring.`,
+  bag: () => {
+    const s = State.get(), k = soda(s);
+    return `${fmt(k.g, 1)} g in ${fmt(s.levelMl, 0)} mL, ${fmt(k.c, 3)} mol/L. Click to add 1 g.`;
+  },
+  beaker: () => `${fmt(State.get().levelMl, 0)} mL of baking soda solution, the electrolyte.`,
+  anode: () => `Oxygen forms here. Drag sideways to change the spacing (${fmt(State.get().spacingMm, 0)} mm).`,
+  tubeO2: () => `Catches the oxygen. Drag sideways to move the rod (${fmt(State.get().spacingMm, 0)} mm apart).`,
+};
+let tipId = null;
+setInterval(() => ui.refreshTip(), 200);
 let lastPart = null; // the side panel (stage 6) scrolls to this part's topic
 let toastTimer = 0;
 $('[data-popup-close]').addEventListener('click', () => ui.closePopup());
@@ -215,7 +273,9 @@ async function boot() {
   } catch (err) {
     console.warn('Data did not load; using model defaults.', err);
   }
+  State.set({ sodaG: startSodaG() }, 'system');
   initScale();
+  initSetup();
   const more = $('[data-readout-more]');
   more.addEventListener('click', () => {
     const open = $('[data-readout]').classList.toggle('is-open');

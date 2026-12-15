@@ -8,7 +8,10 @@ export const V_MIN = 0;
 
 const state = {
   V: 5.5,            // supply voltage, volts (5.5 V had the highest measured efficiency)
-  levelMl: 500,      // liquid in the main beaker, mL (pouring arrives in stage 5)
+  levelMl: 500,      // liquid in the main beaker, mL
+  sodaG: null,       // baking soda added in total, g (set from the model fit at start)
+  spacingMm: 38,     // rod spacing, centre to centre, mm
+  spilledMl: 0,      // water that went over the rim onto the table, mL
 };
 
 const listeners = new Set();

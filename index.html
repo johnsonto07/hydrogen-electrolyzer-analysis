@@ -77,6 +77,15 @@
         </div>
         <div class="vscale-bottom"><span>0</span><span class="vscale-onset-label">3.1 onset</span><span>6.5</span></div>
       </div>
+      <div class="setup extra" data-setup>
+        <div class="setup-head"><span>Setup</span><button type="button" class="link-btn" data-setup-reset hidden>Reset setup</button></div>
+        <div class="srow"><span class="sl">Liquid</span><span class="sv"><b data-s="level">500</b><small>mL</small></span>
+          <span class="sbtns"><button type="button" class="sbtn" data-act="pour" aria-label="Pour 100 mL of water into the cell">+100</button></span></div>
+        <div class="srow"><span class="sl">Baking soda</span><span class="sv"><b data-s="soda">6.3</b><small>g</small> <b data-s="conc">0.151</b><small>mol/L</small></span>
+          <span class="sbtns"><button type="button" class="sbtn" data-act="soda" aria-label="Add 1 gram of baking soda">+1 g</button></span></div>
+        <div class="srow"><span class="sl">Rod spacing</span><span class="sv"><b data-s="spacing">38</b><small>mm</small></span>
+          <span class="sbtns"><button type="button" class="sbtn" data-act="closer" aria-label="Move the rods 2 mm closer">−</button><button type="button" class="sbtn" data-act="apart" aria-label="Move the rods 2 mm apart">+</button></span></div>
+      </div>
       <p class="readout-note" data-r="note"></p>
     </aside>
 
@@ -135,7 +144,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
         Reset view
       </button>
-      <span class="hint" data-hint>Turn a V knob to change the voltage · Click a part</span>
+      <span class="hint" data-hint>Turn a V knob, pour water, add baking soda or slide the red-clip rod</span>
       <button type="button" class="btn btn-primary" data-trial-run>
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
         <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>

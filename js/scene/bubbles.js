@@ -57,6 +57,7 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
+  const qi = new THREE.Quaternion();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
   let time = 0;
@@ -150,6 +151,7 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
       // rod length under the beaker surface, measured along the tilted rod
       const immersed = (surfaceY - GEO.rodBaseY) / Math.cos(GEO.rod.tilt);
       for (const set of sets) {
+        set.upLocal.set(0, 1, 0).applyQuaternion(qi.copy(set.frame.quaternion).invert());
         const rate = set.perAmp * I * gate;
         set.acc += rate * dt * (0.4 + Math.random() * 1.2);   // uneven, like real nucleation
         while (set.acc >= 1) { set.acc -= 1; spawn(set, escapeShare, immersed); }
