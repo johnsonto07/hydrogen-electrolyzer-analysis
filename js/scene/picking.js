@@ -44,8 +44,15 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
     return first;
   }
 
+  // outline only real geometry (not contact-shadow planes or other helpers)
+  const outlineMeshes = new Map();
+  for (const [id, objs] of roots) {
+    const list = [];
+    objs.forEach((o) => o.traverse((m) => { if (m.isMesh && !m.userData.noPick) list.push(m); }));
+    outlineMeshes.set(id, list);
+  }
   function setOutline(id) {
-    outline.selectedObjects = id ? roots.get(id) || [] : [];
+    outline.selectedObjects = id ? outlineMeshes.get(id) || [] : [];
   }
 
   canvas.addEventListener('pointermove', (e) => {

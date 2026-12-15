@@ -61,11 +61,11 @@ export function glass({ tint = 0x2c2440, min = 0.035, max = 0.5, power = 2.4 } =
   return fresnelize(m, { min, max, power, rim: 0xd9cdea });
 }
 
-export function liquid({ color = COLORS.liquid, min = 0.16, max = 0.42 } = {}) {
+export function liquid({ color = COLORS.liquid, min = 0.11, max = 0.36, emissive = 0x35284f } = {}) {
   // a soft emissive base keeps the liquid the same gentle lavender from every side
   const m = new THREE.MeshPhysicalMaterial({
     color, roughness: 0.3, metalness: 0, envMapIntensity: 0.4,
-    emissive: 0x4d3c74, emissiveIntensity: 1,
+    emissive, emissiveIntensity: 1,
     transparent: true, depthWrite: false, side: THREE.FrontSide,
   });
   return fresnelize(m, { min, max, power: 1.8, rim: 0xc9b8e4 });

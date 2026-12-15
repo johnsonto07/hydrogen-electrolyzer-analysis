@@ -378,7 +378,7 @@ export function buildSmallBeaker() {
   const rL = B.rOut - B.wall - 0.03;
   const geo = new THREE.CylinderGeometry(rL, rL, 1, 64, 1, true);
   geo.translate(0, 0.5, 0);
-  const water = new THREE.Mesh(geo, liquid({ color: COLORS.water, min: 0.2, max: 0.5 }));
+  const water = new THREE.Mesh(geo, liquid({ color: COLORS.water, min: 0.07, max: 0.3, emissive: 0x2a2240 }));
   water.renderOrder = 2;
   const surf = new THREE.Mesh(new THREE.CircleGeometry(rL, 64), liquidSurface(0xddd3f0, 0.38));
   surf.rotation.x = -Math.PI / 2;
