@@ -111,7 +111,7 @@ export const PARTS = {
       <p>My first runs used plain water and made almost no gas. Water has very few ions, so most of the voltage was lost pushing current through it. Adding baking soda fixed that.</p>
       <p class="spec"><b>My spec:</b> the concentration wasn't recorded; the model fits about 0.15 mol/L as an effective value.</p>
       <h3>Try it</h3>
-      <p>Click the bag to add 1 g. More ions means the solution conducts better and more current flows. Water holds about 96 g per litre at 20 °C; past that, extra powder sits on the bottom.</p>`,
+      <p>Click the bag to add 1 g. More ions means the solution conducts better and more current flows. Water holds about 96 g per liter at 20 °C; past that, extra powder sits on the bottom.</p>`,
     learn: 'electrolyte',
   },
   knob_vCoarse: {

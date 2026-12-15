@@ -40,7 +40,12 @@
       <a href="#experiment" class="tab" data-tab="experiment" aria-current="page">Experiment</a>
       <a href="#findings" class="tab" data-tab="findings">Findings</a>
     </nav>
-    <div class="nav-right"></div>
+    <div class="nav-right">
+      <button type="button" class="icon-btn" data-sound aria-pressed="true" aria-label="Sound" title="Sound">
+        <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+    </div>
   </header>
 
   <!-- ===================== Experiment ===================== -->
@@ -101,6 +106,7 @@
       <p class="popup-kicker" data-popup-kicker></p>
       <h2 id="popup-title" data-popup-title></h2>
       <div class="popup-body" data-popup-body></div>
+      <button type="button" class="popup-more" data-popup-learn>More in Learn more<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </section>
 
     <!-- 60 s trial: timer, labels beside the tubes, result card -->
@@ -135,6 +141,107 @@
         <button type="button" class="btn btn-ghost" data-result-close>Done</button>
       </div>
     </section>
+
+    <!-- Learn more: the theory behind each part -->
+    <button type="button" class="learn-tab" data-learn-open aria-expanded="false" aria-controls="learn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <span>Learn more</span>
+    </button>
+    <aside class="learn card" id="learn" data-learn aria-labelledby="learn-title" inert>
+      <div class="learn-head">
+        <div>
+          <p class="popup-kicker">Learn more</p>
+          <h2 id="learn-title" tabindex="-1">How the cell works</h2>
+        </div>
+        <button class="popup-close" type="button" data-learn-close aria-label="Close Learn more">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <nav class="learn-nav" aria-label="Topics">
+        <button type="button" data-learn-go="reactions">Reactions</button>
+        <button type="button" data-learn-go="electrolyte">Baking soda</button>
+        <button type="button" data-learn-go="faraday">Faraday’s law</button>
+        <button type="button" data-learn-go="onset">Onset voltage</button>
+        <button type="button" data-learn-go="faradaic">Efficiency</button>
+        <button type="button" data-learn-go="safety">Safety</button>
+      </nav>
+      <div class="learn-body" data-learn-body>
+
+        <section class="topic" id="learn-reactions" data-topic="reactions" aria-labelledby="lt-reactions">
+          <h3 id="lt-reactions">What happens at each rod</h3>
+          <p>The power supply pulls electrons out of one rod and pushes them into the other. Water reacts at both rods. The baking soda is not used up.</p>
+          <dl class="lrxn">
+            <div><dt>Cathode (−), black lead</dt><dd>2H<sub>2</sub>O + 2e<sup>−</sup> <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> H<sub>2</sub> + 2OH<sup>−</sup></dd></div>
+            <div><dt>Anode (+), red lead</dt><dd>2H<sub>2</sub>O <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>−</sup></dd></div>
+            <div><dt>Overall</dt><dd>2H<sub>2</sub>O <svg class="arrow" viewBox="0 0 26 12" role="img" aria-label="yields"><path d="M1 6h22M18 1.5 23.5 6 18 10.5"/></svg> 2H<sub>2</sub> + O<sub>2</sub></dd></div>
+          </dl>
+          <p>At the cathode, water takes electrons and gives off hydrogen. At the anode, water gives up electrons and releases oxygen. The OH<sup>−</sup> made at one rod and the H<sup>+</sup> made at the other drift through the liquid and turn back into water.</p>
+          <p>Balance the electrons and you get two H<sub>2</sub> for every O<sub>2</sub>. That is why the hydrogen tube fills twice as fast as the oxygen tube during a trial.</p>
+        </section>
+
+        <section class="topic" id="learn-electrolyte" data-topic="electrolyte" aria-labelledby="lt-electrolyte">
+          <h3 id="lt-electrolyte">Why the baking soda</h3>
+          <p>My first runs used plain water and made almost no gas. Current moves through a liquid on ions, and pure water has very few of them. With so few, the water acts like a large resistor and hardly any current flows at 4 to 6.5 V.</p>
+          <p>Baking soda (NaHCO<sub>3</sub>) dissolves into Na<sup>+</sup> and HCO<sub>3</sub><sup>−</sup> ions. They carry the current between the rods but mostly don’t react there, so the gas is still hydrogen and oxygen from water.</p>
+          <p>More ions means lower resistance and more current at the same voltage. Add a gram from the bag and watch the current rise. Water holds about 96 g per liter at 20 °C; past that, the extra powder sits on the bottom.</p>
+          <p class="aside">Why not table salt? Salt water conducts well, but its chloride ions turn into chlorine gas at the anode, and chlorine is toxic.</p>
+        </section>
+
+        <section class="topic" id="learn-faraday" data-topic="faraday" aria-labelledby="lt-faraday">
+          <h3 id="lt-faraday">Counting electrons: Faraday’s law</h3>
+          <p>Every H<sub>2</sub> molecule takes exactly 2 electrons. So if you know how much charge flowed, you know the most hydrogen the cell could have made.</p>
+          <div class="lformula" role="math" aria-label="V H2 equals I times t over 2F, times V m">
+            <span>V<sub>H<sub>2</sub></sub> =</span>
+            <span class="frac"><span>I · t</span><span>2F</span></span>
+            <span>· V<sub>m</sub></span>
+          </div>
+          <dl class="lvars">
+            <div><dt>I</dt><dd>current, in amps (coulombs per second)</dd></div>
+            <div><dt>t</dt><dd>run time, in seconds</dd></div>
+            <div><dt>F</dt><dd>96,485 C/mol, the charge of one mole of electrons</dd></div>
+            <div><dt>V<sub>m</sub></dt><dd>24.0 L/mol, the volume of one mole of gas near 20 °C and 1 atm</dd></div>
+          </dl>
+          <p><b>Example at 5.5 V.</b> The cell draws about 0.139 A. In 60 s that is 8.3 C of charge, or 8.6 × 10<sup>−5</sup> mol of electrons. Half that, 4.3 × 10<sup>−5</sup> mol, is hydrogen, which fills about 1.04 mL.</p>
+          <p>Voltage isn’t in the formula. It matters only because a higher voltage pushes more current, and that’s why my results plot hydrogen against current.</p>
+        </section>
+
+        <section class="topic" id="learn-onset" data-topic="onset" aria-labelledby="lt-onset">
+          <h3 id="lt-onset">Why it takes 3.1 V, not 1.23 V</h3>
+          <p>Chemistry says 1.23 V is the least it takes to split water. My cell made almost no gas until about 3.1 V, where the straight line through my current data reaches zero.</p>
+          <p>The extra voltage goes to two losses:</p>
+          <ul>
+            <li><b>Overpotential.</b> Graphite is a slow surface for both reactions, so each rod needs an extra push before gas forms quickly.</li>
+            <li><b>Resistance.</b> Even with baking soda, the liquid is a weak conductor. The slope of my data says the cell acts like a 17 Ω resistor, so each extra 0.1 A costs about 1.7 V.</li>
+          </ul>
+          <p>At 5.5 V the model splits the voltage into 1.23 V for the chemistry, about 2.0 V to push the reactions on graphite, and about 2.3 V lost in the liquid. Only the first part ends up stored in the hydrogen, so the voltage efficiency is 1.23 ÷ 5.5 = 22%. The rest becomes heat.</p>
+          <p>Industrial electrolyzers use strong KOH solutions and nickel electrodes to shrink both losses.</p>
+        </section>
+
+        <section class="topic" id="learn-faradaic" data-topic="faradaic" aria-labelledby="lt-faradaic">
+          <h3 id="lt-faradaic">Faradaic efficiency</h3>
+          <p>Faradaic efficiency is the gas I collected divided by the gas Faraday’s law predicts. At 100%, every electron made hydrogen that ended up in the tube.</p>
+          <p>My best was 87.7 ± 0.6% at 5.5 V. The rest was made but never measured:</p>
+          <ul>
+            <li>Small bubbles stick to the rod, and a little H<sub>2</sub> dissolves in the water. That costs about 0.07 mL in every run, which matters most in short, slow runs.</li>
+            <li>Above 5.5 V, bubbles formed so fast that some escaped past the mouth of the tube.</li>
+            <li>The metal clips sit under the liquid, so some current can take a path through them, and gas made there misses the tube.</li>
+          </ul>
+          <p>Longer runs, a funnel over each rod and a holder that keeps the rods in place would fix most of this. The <a href="#findings">Findings</a> tab has the full error analysis.</p>
+        </section>
+
+        <section class="topic" id="learn-safety" data-topic="safety" aria-labelledby="lt-safety">
+          <h3 id="lt-safety">Staying safe</h3>
+          <p>Hydrogen burns in air at anywhere from 4% to 75% hydrogen, and a hydrogen and oxygen mix pops loudly when lit. This cell makes about 1 mL a minute, which is very little, but the habits still matter:</p>
+          <ul>
+            <li>Keep flames and sparks away, and work somewhere with airflow.</li>
+            <li>Never collect the two gases together in a closed container.</li>
+            <li>Use a low-voltage DC supply, and switch it off before touching the rods or clips.</li>
+            <li>Wear safety glasses. Baking soda is mild, but a splash in the eye still hurts.</li>
+            <li>Stronger electrolytes like KOH are caustic and burn skin and eyes. Use gloves and goggles, and only with a teacher or lab supervisor.</li>
+          </ul>
+        </section>
+      </div>
+    </aside>
 
     <div class="toast" data-toast role="status" aria-live="polite"></div>
     <p class="sr-only" data-say aria-live="polite"></p>

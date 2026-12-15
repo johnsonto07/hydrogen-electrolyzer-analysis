@@ -2,6 +2,7 @@
 import { PARTS } from './content/parts.js';
 import { loadTrials } from './data.js';
 import * as State from './state.js';
+import { sound } from './sound.js';
 import {
   setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
   START_ML, START_SPACING_MM, SPACING_RANGE,
@@ -15,6 +16,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // #experiment, #findings, or #findings/<section> for a part of the write-up
 let scene = null;
 let trial = null;
+let learnOpen = false;   // the Learn more panel
+let lastI = 0;           // current at the present settings, for the sound
 let findingsMod = null;
 function showView(hash) {
   let [name, section] = hash.split('/');
@@ -27,6 +30,8 @@ function showView(hash) {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (scene) name === 'experiment' ? scene.resume() : scene.pause();
+  if (name !== 'experiment') closeLearn(false);
+  syncSound();
   if (name === 'findings') {
     if (!findingsMod) findingsMod = import('./findings/findings.js').then((m) => { m.initFindings(); return m; });
     const target = section && document.getElementById(section);
@@ -44,6 +49,27 @@ document.addEventListener('click', (e) => {
   showView(`findings/${a.dataset.goto}`);
 });
 showView(location.hash.slice(1));
+
+/* ---------------- sound ---------------- */
+// hum and bubbling follow the supply, only while the 3D scene is on screen
+function syncSound() {
+  const on = document.body.dataset.view === 'experiment' && !!scene;
+  sound.live(State.get().V, lastI, on);
+}
+function initSound() {
+  const btn = $('[data-sound]');
+  const show = (v) => {
+    btn.setAttribute('aria-pressed', String(v));
+    btn.title = v ? 'Sound on' : 'Sound off';
+  };
+  show(sound.on);
+  sound.onChange(show);
+  btn.addEventListener('click', () => sound.setOn(!sound.on));
+  // soft clicks for buttons and tabs
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.btn, .sbtn, .chip-btn, .tab, .learn-nav button, .learn-tab, .popup-more, .link-btn, .popup-close, .icon-btn')) sound.play('click');
+  });
+}
 
 /* ---------------- readout ---------------- */
 const ONSET_V = 3.1;   // apparent onset from the linear fit of current vs voltage
@@ -84,6 +110,8 @@ function updateReadout() {
   setS('conc', fmt(k.c, 3));
   setS('spacing', fmt(s.spacingMm, 0));
   $('[data-setup-reset]').hidden = isOriginalSetup(s) && s.spilledMl === 0;
+  lastI = r.I;
+  syncSound();
 
   const sl = $('[data-vscale]');
   sl.style.setProperty('--v', String(V / State.V_MAX));
@@ -216,8 +244,12 @@ const ui = {
     pop.style.top = `${top}px`;
     requestAnimationFrame(() => pop.classList.add('is-on'));
     lastPart = id;
+    $('[data-popup-learn]', pop).hidden = !p.learn;
+    sound.play('click');
   },
-  onKnobStep() {},   // soft click sound arrives with stage 6
+  onKnobStep() { sound.play('tick'); },
+  sfx(name) { sound.play(name); },
+  pouring(v) { sound.pouring(v); },
   // short message above the control bar
   toast(text, ms = 2600) {
     const el = $('[data-toast]');
@@ -252,10 +284,65 @@ const LIVE_LINES = {
 };
 let tipId = null;
 setInterval(() => ui.refreshTip(), 200);
-let lastPart = null; // the side panel (stage 6) scrolls to this part's topic
+let lastPart = null; // the Learn more panel opens at this part's topic
 let toastTimer = 0;
 $('[data-popup-close]').addEventListener('click', () => ui.closePopup());
-addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.closePopup(); });
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!pop.hidden && pop.classList.contains('is-on')) ui.closePopup();
+  else if (learnOpen) closeLearn();
+});
+
+/* ---------------- Learn more panel ---------------- */
+const learn = $('[data-learn]');
+const learnBody = $('[data-learn-body]');
+const learnTab = $('[data-learn-open]');
+let focusTimer = 0;
+function goTopic(topic, smooth = true) {
+  const el = $(`[data-topic="${topic}"]`, learnBody);
+  if (!el) return;
+  learnBody.scrollTo({ top: el.offsetTop - 4, behavior: smooth ? 'smooth' : 'auto' });
+  $$('.topic', learnBody).forEach((t) => t.classList.toggle('is-focus', t === el));
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => el.classList.remove('is-focus'), 2200);
+  markTopic(topic);
+}
+function markTopic(topic) {
+  $$('[data-learn-go]', learn).forEach((b) => b.setAttribute('aria-current', String(b.dataset.learnGo === topic)));
+}
+function openLearn(topic) {
+  topic = topic || (lastPart && PARTS[lastPart] && PARTS[lastPart].learn) || 'reactions';
+  ui.closePopup();
+  const wasOpen = learnOpen;
+  learnOpen = true;
+  learn.inert = false;
+  learn.classList.add('is-open');
+  document.body.classList.add('learn-open');
+  learnTab.setAttribute('aria-expanded', 'true');
+  goTopic(topic, wasOpen);
+  $('#learn-title').focus({ preventScroll: true });
+}
+function closeLearn(returnFocus = true) {
+  if (!learnOpen) return;
+  learnOpen = false;
+  learn.classList.remove('is-open');
+  learn.inert = true;
+  document.body.classList.remove('learn-open');
+  learnTab.setAttribute('aria-expanded', 'false');
+  if (returnFocus) learnTab.focus({ preventScroll: true });
+}
+learnTab.addEventListener('click', () => openLearn());
+$('[data-learn-close]').addEventListener('click', () => closeLearn());
+$('[data-popup-learn]').addEventListener('click', () => openLearn(lastPart && PARTS[lastPart].learn));
+$$('[data-learn-go]', learn).forEach((b) => b.addEventListener('click', () => goTopic(b.dataset.learnGo)));
+learn.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) closeLearn(false); });
+// keep the topic chips in step with scrolling
+learnBody.addEventListener('scroll', () => {
+  let cur = null;
+  for (const t of $$('.topic', learnBody)) if (t.offsetTop - 40 <= learnBody.scrollTop) cur = t.dataset.topic;
+  if (learnBody.scrollTop + learnBody.clientHeight >= learnBody.scrollHeight - 4) cur = 'safety';
+  markTopic(cur || 'reactions');
+}, { passive: true });
 
 /* ---------------- boot ---------------- */
 function webglOK() {
@@ -274,6 +361,7 @@ async function boot() {
     console.warn('Data did not load; using model defaults.', err);
   }
   State.set({ sodaG: startSodaG() }, 'system');
+  initSound();
   initScale();
   initSetup();
   const more = $('[data-readout-more]');
@@ -294,6 +382,7 @@ async function boot() {
   scene = createExperimentScene($('[data-canvas]'), ui);
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
+  syncSound();
 
   // 60 s trial
   const { createTrial } = await import('./trial.js');

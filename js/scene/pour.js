@@ -74,6 +74,7 @@ export function createPour({ canvas, controls, picker, small, scene, ui, st, onB
   function puddleTarget(ml) { return ml > 0 ? Math.min(9, 1.4 + 0.55 * Math.sqrt(ml)) : 0; }
 
   /* ---------- state machine ---------- */
+  let wasFlowing = false;
   let phase = 'rest';       // rest | lift | pour | return | refill
   let t = 0, from = null, want = 0, holding = false, pressT = 0, pouredNow = 0, refillFrom = 0;
   const busy = () => phase !== 'rest';
@@ -147,6 +148,8 @@ export function createPour({ canvas, controls, picker, small, scene, ui, st, onB
       P.setMl(refillFrom + (SMALL_FULL - refillFrom) * ease(k));
       if (k >= 1) { phase = 'rest'; if (onBusy) onBusy(false); }
     }
+
+    if (flowing !== wasFlowing) { wasFlowing = flowing; if (ui.pouring) ui.pouring(flowing); }
 
     // stream: the head falls from the lip when pouring starts, the tail when it stops
     const surfaceY = levelY(State.get().levelMl);

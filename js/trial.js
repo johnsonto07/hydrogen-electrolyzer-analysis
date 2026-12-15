@@ -222,7 +222,7 @@ export function createTrial({ scene, ui, onPhase }) {
 
     result.hidden = false;
     requestAnimationFrame(() => result.classList.add('is-on'));
-    ui.say(`Trial finished. ${f(expected, 2)} millilitres of hydrogen collected; Faraday's law predicts ${f(predicted, 2)}.`);
+    ui.say(`Trial finished. ${f(expected, 2)} milliliters of hydrogen collected; Faraday's law predicts ${f(predicted, 2)}.`);
   }
   function hideResult() {
     if (result.hidden) return;

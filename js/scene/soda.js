@@ -1,6 +1,6 @@
 // Adding baking soda: click the bag and the scoop carries 1 g over the cell and
 // tips it in. The powder sinks and dissolves. Past saturation (about 96 g per
-// litre at 20 °C) it stops dissolving and settles in a small heap on the bottom.
+// liter at 20 °C) it stops dissolving and settles in a small heap on the bottom.
 import * as THREE from 'three';
 import * as State from '../state.js';
 import { soda } from '../physics.js';
@@ -54,6 +54,7 @@ export function createSoda({ canvas, picker, bag, scene, ui, st, onBusy }) {
   }
 
   function dropGrains() {
+    if (ui.sfx) ui.sfx('sprinkle');
     scoop.updateMatrixWorld(true);
     mound.getWorldPosition(worldPos);
     for (let i = 0; i < N; i++) {
@@ -71,7 +72,7 @@ export function createSoda({ canvas, picker, bag, scene, ui, st, onBusy }) {
     State.set({ sodaG: before.g + GRAMS_PER_CLICK }, 'soda');
     const after = soda(State.get());
     if (after.undissolved > before.undissolved + 1e-6) {
-      ui.toast('It won’t dissolve: the solution is saturated (about 96 g per litre at 20 °C)', 3800);
+      ui.toast('It won’t dissolve: the solution is saturated (about 96 g per liter at 20 °C)', 3800);
     }
   }
 
