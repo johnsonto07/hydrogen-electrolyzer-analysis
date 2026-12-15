@@ -8,11 +8,16 @@ A benchtop water electrolysis cell with graphite electrodes and a baking soda el
 
 - `index.html`: the site. Two tabs: an interactive 3D version of the experiment (Three.js) and the Findings write-up. Charts and tables are drawn in the browser from `data/electrolysis_data.csv`, so editing that file updates the page.
 - `css/site.css`: all styles.
-- `js/app.js`: tabs, the live readout and the voltage scale.
+- `js/app.js`: tabs, the live readout, the voltage scale, the Learn more panel and the "My setup" / "Improved setup" switch.
 - `js/model.js`: the cell model (Butler–Volmer kinetics, ohmic loss, electrolyte conductivity). Two parameters are fitted to the CSV on page load. See `MODEL_NOTES.md`.
 - `js/data.js`: loads and parses the CSV.
 - `js/physics.js`, `js/state.js`: connect the model and the measured efficiencies to the 3D scene.
-- `js/scene/`: the 3D scene (apparatus, bubbles, power supply knobs, picking and popups).
+- `js/scene/`: the 3D scene (apparatus, bubbles, power supply knobs, picking and popups, pouring water, adding baking soda, dragging the rod).
+- `js/scene/improved.js`: the "Improved setup": 1 M KOH, rods in a fixed holder, a wide funnel into each 50 mL tube. Its numbers are model predictions, not measurements.
+- `js/trial.js`: the timed trial (60 s for my setup; 3 min with a current reading every second for the improved one).
+- `js/intro.js`, `js/scene/introBuild.js`: the first-visit intro. It plays once per browser; add `?intro` to the address to see it again.
+- `js/sound.js`: small synthesized sounds (Web Audio, no files), with an on/off button that is remembered.
+- `js/content/parts.js`: the text for each part's tooltip and popup.
 - `js/findings/`: the Findings tab (statistics, charts, tables).
 - `data/electrolysis_data.csv`: raw measurements, one row per trial. The processed CSV and the per-voltage summary are in the same folder.
 - `analysis.py`: pandas/matplotlib analysis. Writes the processed CSVs in `data/` and the static figures in `assets/graphs/`.
@@ -20,6 +25,7 @@ A benchtop water electrolysis cell with graphite electrodes and a baking soda el
 - `assets/photos/`: lab photos (`web/` holds the compressed copies the page uses).
 - `assets/fonts/`: Manrope, Rubik and IBM Plex Mono (SIL Open Font License, license files next to the fonts).
 - `vendor/`: Three.js (MIT) and Plotly.js basic (MIT), served from this repo.
+- `REBUILD_PROMPT.md`, `assets/reference/`: the brief and mockups this version of the site was built from.
 
 ## Preview locally
 

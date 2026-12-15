@@ -208,6 +208,18 @@ A few notes on these checks:
 6. **The experiment's controls go beyond the data.** The model is fitted only at 38 mm, 971 mm², and 4.0 to 6.5 V. Predictions at very different settings (for example 1 mol/L, where conductivity would be about 48 mS/cm) rest on the conductivity formula and the geometry formula without data to check them.
 7. **No heating, pH change, or bubble effects at high current.** These would make the real I–V curve bend away from the model at large currents.
 
+## 9a. The "Improved setup" prediction
+
+The Experiment tab can switch to a setup I haven't built. Every number it shows is a model prediction, labeled "predicted, not measured" on the page.
+
+- **Electrolyte: 1 M KOH.** Conductivity from Gilliam et al., *Int. J. Hydrogen Energy* 32 (2007) 359–364, eq. 2 (`kohConductivity` in `js/model.js`). At 1 M and 20 °C it gives 20.1 S/m (21.5 S/m at 25 °C), about 20 times the fitted 0.974 S/m of my baking soda solution. It is passed to `solve` as `kappa` in place of the NaHCO₃ formula.
+- **Geometry:** vertical rods held at a fixed 46 mm, the same wetted area (971 mm²) as my runs.
+- **Kinetics:** the same fitted j0. The rods are still graphite, so this is the one part of the model that doesn't change. Nickel electrodes would lower the activation loss as well.
+- **Collection:** 90% efficiency (the measured marginal efficiency, 6.74 / 7.46 mL/A) minus the same 0.073 mL fixed loss, spread over the run.
+- **Warming:** the 3 min trial adds I·(V − 1.48 V) of heat to 900 g of solution (c_p 4.18 J/g·K) and recomputes the conductivity each second, so the logged current rises slightly during the run.
+
+At 5.5 V this gives 2.33 A (R_Ω = 0.86 Ω instead of 16.5 Ω) and 46.9 mL of H₂ in 3 minutes, against 0.91 mL in 60 s for my setup. The same 0.139 A that my cell draws at 5.5 V needs only 3.33 V in the improved cell, about 41% less energy per kg of hydrogen. These rest on limitation 6 above: the conductivity and geometry formulas are used well outside the conditions the fit was checked against.
+
 ## 10. Talking points
 
 - **Where the voltage goes.** "At 5.5 V only 1.23 V does thermodynamic work. About 2 V goes to activation losses on bare graphite and about 2.3 V to ohmic loss in a dilute electrolyte. That's why the voltage efficiency is only 22%, and why commercial alkaline cells use concentrated KOH and nickel electrodes, which attack exactly those two losses."
@@ -218,6 +230,6 @@ A few notes on these checks:
 ## Files
 
 - `js/model.js`: constants, equations, solver, fit. No page code.
-- `js/physics.js`: turns a voltage into the numbers the 3D experiment shows (current, gas rate, efficiency from the measured trials).
+- `js/physics.js`: turns a voltage into the numbers the 3D experiment shows (current, gas rate, efficiency from the measured trials), and `improvedOp` for the improved setup.
 - `js/findings/findings.js`: the Findings tab, including the model chart and the voltage budget.
 - `test.html`: the four checks with pass/fail. Open it through a local server (`python -m http.server`), the same as the main page.
