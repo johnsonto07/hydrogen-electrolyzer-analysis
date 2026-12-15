@@ -12,9 +12,9 @@ A benchtop water electrolysis cell with graphite electrodes and a baking soda el
 - `js/model.js`: the cell model (Butler–Volmer kinetics, ohmic loss, electrolyte conductivity). Two parameters are fitted to the CSV on page load. See `MODEL_NOTES.md`.
 - `js/data.js`: loads and parses the CSV.
 - `js/physics.js`, `js/state.js`: connect the model and the measured efficiencies to the 3D scene.
-- `js/scene/`: the 3D scene (apparatus, bubbles, power supply knobs, picking and popups, pouring water, adding baking soda, dragging the rod).
+- `js/scene/`: the 3D scene (apparatus, bubbles, power supply knobs, picking and popups, pouring water, adding baking soda, dragging the rod). While you drag the view the panels fade out; when you let go the camera swings back to the front.
 - `js/scene/improved.js`: the "Improved setup": 1 M KOH, rods in a fixed holder, a wide funnel into each 50 mL tube. Its numbers are model predictions, not measurements.
-- `js/trial.js`: the timed trial (60 s for my setup; 3 min with a current reading every second for the improved one).
+- `js/trial.js`: the timed trial (60 s for my setup; 3 min with a current reading every second for the improved one). It runs at 1×, 5× or 10×, and Finish now works out the rest of the run at once.
 - `js/intro.js`, `js/scene/introBuild.js`: the intro. It plays on the first visit and again whenever the page is reloaded; adding `?intro` to the address also plays it.
 - `js/sound.js`: small synthesized sounds (Web Audio, no files), with an on/off button that is remembered.
 - `js/content/parts.js`: the text for each part's tooltip and popup.

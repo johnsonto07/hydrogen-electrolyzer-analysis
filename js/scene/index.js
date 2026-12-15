@@ -159,7 +159,7 @@ export function createExperimentScene(canvas, ui) {
     timer.update();
     // __timeScale only exists for automated checks (headless browsers draw slowly)
     const dt = Math.min(timer.getDelta(), 0.1) * (window.__timeScale || 1);
-    controls.update(dt);
+    st.update(dt);
     picker.update(dt);
     for (const t of tickers) t(dt);
     composer.render(dt);
@@ -179,6 +179,7 @@ export function createExperimentScene(canvas, ui) {
   let fly = null;
   function flyTo(tgt, pos, seconds = 1.1) {
     if (fly) tickers.delete(fly);
+    st.stopSpring();
     const from = { pos: camera.position.clone(), tgt: controls.target.clone() };
     let t = 0;
     st.holdOrbit('fly', true);
@@ -192,9 +193,17 @@ export function createExperimentScene(canvas, ui) {
     };
     tickers.add(fly);
   }
+  // a drag on the scene takes the camera over from a fly in progress
+  st.onDrag((on) => {
+    if (!on || !fly) return;
+    tickers.delete(fly);
+    fly = null;
+    st.holdOrbit('fly', false);
+  });
 
   // --- trial visuals: gas in the tubes, the predicted line, label anchors ---
   const T = GEO.tube;
+  const TRIAL_POLAR = 1.3;   // the trial close-up looks down at the tube tops a little less steeply than home
   // the pair of electrodes in use: mine, or the improved ones
   const act = () => (State.get().mode === 'improved'
     ? [improved.cathode.userData.parts, improved.anode.userData.parts]
@@ -224,6 +233,7 @@ export function createExperimentScene(canvas, ui) {
     // a close view of the tops of both tubes, where the gas collects
     focus() {
       st.holdOrbit('trial', true);
+      st.setFrontPolar(TRIAL_POLAR);
       scene.updateMatrixWorld(true);
       const [cP, aP] = act();
       const big = !!cP.capacityMl;     // the improved tubes are taller and fill further down
@@ -236,10 +246,10 @@ export function createExperimentScene(canvas, ui) {
       const halfW = Math.abs(b.x - a.x) / 2 + (tall ? 4.4 : 5.5), halfH = big ? 10.6 : 6.2;
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const dist = Math.max(controls.minDistance, Math.max(halfW / (tanH * camera.aspect), halfH / tanH));
-      const pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(dist, 1.3, 0)).add(tgt);
+      const pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(dist, TRIAL_POLAR, 0)).add(tgt);
       flyTo(tgt, pos, 1.3);
     },
-    release() { st.holdOrbit('trial', false); },
+    release() { st.holdOrbit('trial', false); st.setFrontPolar(null); },
   };
 
   return {

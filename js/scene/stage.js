@@ -12,6 +12,8 @@ export const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(scre
 
 const ORBIT_SECONDS = 90;      // one full turn when idle
 const RESUME_AFTER_MS = 8000;  // auto-orbit resumes after this much idle time
+const SPRING_W = 6;            // 1/s; after a drag the view swings back to the front in about 0.8 s
+const DRAG_PX = 6;             // a press that moves less than this is a click, not a drag
 
 function backgroundTexture() {
   const c = document.createElement('canvas');
@@ -120,6 +122,85 @@ export function createStage(canvas) {
     resumeTimer = setTimeout(() => { userIdle = true; syncOrbit(); }, RESUME_AFTER_MS);
   });
   syncOrbit();
+
+  // Front view: when a drag on the scene ends, the camera swings back to these
+  // angles, keeping its zoom and pan. A trial's close-up sets its own tilt.
+  const front = { polar: home.polar, azimuth: home.azimuth };
+  function setFrontPolar(p) { front.polar = p ?? home.polar; }
+
+  // A drag on the scene itself. Knob and rod drags never reach the controls and
+  // the wheel starts no gesture, so controls.state (-1 is OrbitControls' NONE)
+  // tells them apart. A press only counts as a drag once it has moved a few
+  // pixels, so clicking a part does neither of the things below.
+  const dragFns = new Set();
+  let gesture = null, downX = 0, downY = 0;
+  canvas.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; }, { capture: true });
+  controls.addEventListener('start', () => {
+    if (controls.state === -1 || gesture) return;
+    gesture = { x: downX, y: downY, moved: false };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!gesture || gesture.moved || Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) < DRAG_PX) return;
+    gesture.moved = true;
+    stopSpring();
+    dragFns.forEach((f) => f(true));
+  }, { passive: true });
+  controls.addEventListener('end', () => {
+    // OrbitControls sends 'end' once the last finger or button is up
+    const g = gesture;
+    gesture = null;
+    if (!g?.moved) return;
+    dragFns.forEach((f) => f(false));
+    startSpring();
+  });
+  function onDrag(fn) { dragFns.add(fn); }
+
+  // The swing back is a critically damped spring on the two camera angles. It
+  // starts with the turn the drag left in the controls (their damping), so a
+  // flick carries on for a moment before the view comes back.
+  const _off = new THREE.Vector3(), _sph = new THREE.Spherical();
+  const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  let spring = null, lastDt = 1 / 60;
+  function startSpring() {
+    _sph.setFromVector3(_off.copy(camera.position).sub(controls.target));
+    const d = controls._sphericalDelta;          // OrbitControls internal (vendored r187)
+    const k = controls.dampingFactor / lastDt;   // per-frame step -> rad/s
+    const clampV = (x, m) => Math.max(-m, Math.min(m, x));
+    const vt = d ? clampV(d.theta * k, 6) : 0, vp = d ? clampV(d.phi * k, 3) : 0;
+    if (d) d.set(0, 0, 0);
+    const xt = wrapAngle(_sph.theta - front.azimuth), xp = _sph.phi - front.polar;
+    if (Math.abs(xt) + Math.abs(xp) + Math.abs(vt) + Math.abs(vp) < 1e-3) return;
+    spring = { t: reduceMotion.matches ? Infinity : 0, xt, xp, vt, vp };
+    holdOrbit('spring', true);
+  }
+  function stopSpring() {
+    if (!spring) return;
+    spring = null;
+    holdOrbit('spring', false);
+  }
+  function stepSpring(dt) {
+    if (!spring) return;
+    const s = spring;
+    s.t += dt;
+    const done = !(SPRING_W * s.t < 9);
+    const e = Math.exp(-SPRING_W * s.t);
+    const xt = done ? 0 : (s.xt + (s.vt + SPRING_W * s.xt) * s.t) * e;
+    const xp = done ? 0 : (s.xp + (s.vp + SPRING_W * s.xp) * s.t) * e;
+    _sph.setFromVector3(_off.copy(camera.position).sub(controls.target));
+    _sph.theta = front.azimuth + xt;
+    _sph.phi = THREE.MathUtils.clamp(front.polar + xp, controls.minPolarAngle, controls.maxPolarAngle);
+    _sph.makeSafe();
+    camera.position.setFromSpherical(_sph).add(controls.target);
+    camera.lookAt(controls.target);
+    if (done) stopSpring();
+  }
+  // called once a frame by the scene loop
+  function update(dt) {
+    if (dt > 0) lastDt = Math.min(1 / 30, Math.max(1 / 144, dt));
+    controls.update(dt);
+    stepSpring(dt);
+  }
+
   // keep panning near the table
   const panBox = new THREE.Box3(new THREE.Vector3(-22, 0, -18), new THREE.Vector3(24, 18, 18));
   controls.addEventListener('change', () => {
@@ -172,5 +253,8 @@ export function createStage(canvas) {
   }
   function setFrame(fn) { frame = fn; resize(); }
 
-  return { renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition, addReflector, isMobile, holdOrbit, reduceMotion };
+  return {
+    renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition,
+    addReflector, isMobile, holdOrbit, reduceMotion, update, onDrag, setFrontPolar, stopSpring,
+  };
 }

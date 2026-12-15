@@ -383,8 +383,16 @@ body[data-mode="improved"] .readout .readout-note{display:none}
 .trial-time small{font-size:12.5px;font-weight:500;color:var(--faint)}
 .trial-bar{height:4px;margin:10px 0 10px;border-radius:99px;background:rgba(185,163,214,.13);overflow:hidden}
 .trial-bar span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg, var(--dusty), var(--lav));transform-origin:left;transform:scaleX(0)}
-.trial-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center}
-.trial-op{margin-right:auto;font-family:var(--mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trial-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.trial-op{flex:1 0 100%;margin:-3px 0 1px;font-family:var(--mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trial-speed{display:inline-flex;gap:2px;margin-right:auto;padding:2px;border-radius:99px;border:1px solid var(--line-strong)}
+.trial-speed button{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  padding:3px 10px;border-radius:99px;font-size:12.5px;font-variant-numeric:tabular-nums;
+  transition:background .25s var(--ease), color .25s var(--ease);
+}
+.trial-speed button:hover{color:var(--ink)}
+.trial-speed button[aria-pressed="true"]{background:rgba(122,92,158,.45);color:var(--ink)}
 .chip-btn{
   border:1px solid var(--line-strong);background:transparent;color:var(--muted);
   border-radius:99px;padding:4px 12px;font-size:12.5px;cursor:pointer;

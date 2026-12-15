@@ -480,6 +480,7 @@ async function boot() {
   const { createExperimentScene } = await import('./scene/index.js');
   scene = createExperimentScene($('[data-canvas]'), ui);
   intro?.attach(scene);
+  initDragFade();
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
   syncSound();
@@ -506,6 +507,29 @@ async function boot() {
 
   window.__scene = scene; // handy for checking things from the console
   window.__state = State;
+}
+
+// While the scene is dragged, the bars and cards fade out so the whole model
+// shows, and fade back when it is let go. Web Animations sit on top of each
+// element's own opacity (a hidden card stays hidden) and can turn around
+// mid-fade.
+function initDragFade() {
+  const els = $$('.topnav, [data-readout], [data-controlbar], [data-learn-open], [data-trialcard], .tube-labels, [data-popup], [data-result]');
+  let anims = null;
+  scene.stage.onDrag((on) => {
+    if (on) {
+      if (anims) { anims.forEach((a) => { a.playbackRate = 1; a.play(); }); return; }
+      anims = els.map((el) => el.animate([{ opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'both' }));
+      const mine = anims;
+      mine[0].onfinish = () => {
+        if (anims !== mine || mine[0].playbackRate > 0) return;
+        mine.forEach((a) => a.cancel());
+        anims = null;
+      };
+    } else if (anims) {
+      anims.forEach((a) => { a.playbackRate = -0.55; a.play(); });   // back in about 0.3 s
+    }
+  });
 }
 
 boot();

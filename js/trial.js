@@ -13,7 +13,6 @@ const M = window.H2Model;
 const REFILL_S = 0.7;      // tubes refill before a new run
 const CP = 4.18;           // J/(g K), heat capacity of the dilute solution (taken as water's)
 const runSFor = (mode) => (mode === 'improved' ? IMPROVED.runS : 60);   // every one of my trials was 60 s
-const fastFor = (mode) => (mode === 'improved' ? 10 : 5);
 const $ = (s, r = document) => r.querySelector(s);
 
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -27,7 +26,8 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
   const card = $('[data-trialcard]');
   const bar = $('[data-trial-bar]');
   const tEl = $('[data-trial-t]');
-  const speedBtn = $('[data-trial-speed]');
+  const speedBtns = [...card.querySelectorAll('[data-speed]')];
+  const finishBtn = $('[data-trial-finish]');
   const stopBtn = $('[data-trial-stop]');
   const runBtn = $('[data-trial-run]');
   const runLabel = $('[data-trial-run-label]');
@@ -37,7 +37,7 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
   };
 
   let phase = 'idle';     // idle | refill | running | done
-  let t = 0, speed = 1;
+  let t = 0, speed = 1;    // the chosen speed carries over to the next run
   let h2 = 0, o2 = 0;     // mL in the tubes now
   let refill = null;      // { h2, o2, t } at the start of a refill
   let op = null;          // operating point the run started with
@@ -61,9 +61,6 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     RUN_S = runSFor(mode);
     op = opFromState(State.get());
     State.lock('trial');
-    speed = 1;
-    speedBtn.setAttribute('aria-pressed', 'false');
-    speedBtn.textContent = `Speed ×${fastFor(mode)}`;
     $('[data-trial-total]').textContent = ` / ${fmtClock(RUN_S)}`;
     t = 0;
     Q = 0; Tk = M.T_K; nextLog = 0; filledAt = null; log.length = 0;
@@ -113,35 +110,62 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
       scene.trial.setGas(h2, o2);
       if (k >= 1) { h2 = o2 = 0; setPhase('running'); }
     } else if (phase === 'running') {
-      const step = Math.min(dt * speed, RUN_S - t);
-      t += step;
-      if (mode === 'improved') {
-        // current at the solution's temperature; the heat above the thermoneutral
-        // voltage warms 900 g of solution (no losses to the room: an upper bound)
-        const now = improvedOp(op.V, Tk);
-        Q += now.I * step;
-        Tk += now.heatW * step / (IMPROVED.massG * CP);
-        while (t >= nextLog - 1e-9 && nextLog <= RUN_S) {
-          log.push(now.I);
-          if (onLog) onLog(log, RUN_S);
-          nextLog += 1;
-        }
-        h2 = Math.max(0, M.faradayVolume(Q, 1) * op.fe - IMPROVED.fixedLossMl * (t / RUN_S));
-        if (h2 >= IMPROVED.tubeMl) { h2 = IMPROVED.tubeMl; filledAt = t; }
-      } else {
-        // H2 at my measured efficiency for this voltage; O2 is half by volume
-        // (2 H2O -> 2 H2 + O2), and I assume the same efficiency for it.
-        h2 += op.rateMlS * op.fe * step;
-        if (t >= RUN_S - 1e-6) h2 = op.vol60Measured;
-      }
-      if (t >= RUN_S - 1e-6) t = RUN_S;
-      o2 = h2 / 2;
-      scene.trial.setGas(h2, o2);
-      tEl.textContent = fmtT(t);
-      bar.style.transform = `scaleX(${t / RUN_S})`;
+      if (advance(Math.min(dt * speed, RUN_S - t)) && onLog) onLog(log, RUN_S);
+      show();
       if (t >= RUN_S || filledAt != null) stop(true);
     }
     if (showLabels) placeLabels();
+  }
+
+  // Moves the run on by `step` seconds of trial time. Returns true when a new
+  // 1 s current reading was logged (improved setup).
+  function advance(step) {
+    let logged = false;
+    t += step;
+    if (mode === 'improved') {
+      // current at the solution's temperature; the heat above the thermoneutral
+      // voltage warms 900 g of solution (no losses to the room: an upper bound)
+      const now = improvedOp(op.V, Tk);
+      Q += now.I * step;
+      Tk += now.heatW * step / (IMPROVED.massG * CP);
+      while (t >= nextLog - 1e-9 && nextLog <= RUN_S) {
+        log.push(now.I);
+        nextLog += 1;
+        logged = true;
+      }
+      h2 = Math.max(0, M.faradayVolume(Q, 1) * op.fe - IMPROVED.fixedLossMl * (t / RUN_S));
+      if (h2 >= IMPROVED.tubeMl) { h2 = IMPROVED.tubeMl; filledAt = t; }
+    } else {
+      // H2 at my measured efficiency for this voltage; O2 is half by volume
+      // (2 H2O -> 2 H2 + O2), and I assume the same efficiency for it.
+      h2 += op.rateMlS * op.fe * step;
+      if (t >= RUN_S - 1e-6) h2 = op.vol60Measured;
+    }
+    if (t >= RUN_S - 1e-6) t = RUN_S;
+    o2 = h2 / 2;
+    return logged;
+  }
+  function show() {
+    scene.trial.setGas(h2, o2);
+    tEl.textContent = fmtT(t);
+    bar.style.transform = `scaleX(${t / RUN_S})`;
+  }
+
+  // Finish now: the rest of the run is worked out at once, in 0.1 s steps
+  // (the same physics as watching it), and the result card opens.
+  function finishNow() {
+    if (phase !== 'running' && phase !== 'refill') return;
+    if (phase === 'refill') { h2 = o2 = 0; setPhase('running'); }
+    let logged = false;
+    while (t < RUN_S && filledAt == null) logged = advance(Math.min(0.1, RUN_S - t)) || logged;
+    if (logged && onLog) onLog(log, RUN_S);
+    show();
+    stop(true);
+  }
+
+  function setSpeed(x) {
+    speed = x;
+    speedBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === x)));
   }
 
   // HTML labels beside the tubes: the gas reading and the predicted line on the
@@ -308,10 +332,8 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
 
   runBtn.addEventListener('click', () => (phase === 'running' || phase === 'refill' ? stop(false) : start()));
   stopBtn.addEventListener('click', () => stop(false));
-  speedBtn.addEventListener('click', () => {
-    speed = speed === 1 ? fastFor(mode) : 1;
-    speedBtn.setAttribute('aria-pressed', String(speed !== 1));
-  });
+  speedBtns.forEach((b) => b.addEventListener('click', () => setSpeed(Number(b.dataset.speed))));
+  finishBtn.addEventListener('click', finishNow);
   $('[data-result-again]').addEventListener('click', start);
   $('[data-result-close]').addEventListener('click', closeResult);
 
@@ -333,7 +355,8 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
       h2 = o2 = 0;
       scene.trial.setGas(0, 0);
     },
-    start, stop: () => stop(false), closeResult,
-    set speed(x) { speed = x; },   // for checks from the console
+    start, stop: () => stop(false), closeResult, finishNow,
+    get speed() { return speed; },
+    set speed(x) { setSpeed(x); },   // for checks from the console
   };
 }

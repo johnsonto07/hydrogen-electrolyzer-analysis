@@ -179,7 +179,12 @@
       <div class="trial-bar"><span data-trial-bar></span></div>
       <div class="trial-actions">
         <span class="trial-op" data-trial-op></span>
-        <button type="button" class="chip-btn" data-trial-speed aria-pressed="false">Speed ×5</button>
+        <div class="trial-speed" role="group" aria-label="Speed">
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="5" aria-pressed="false">5×</button>
+          <button type="button" data-speed="10" aria-pressed="false">10×</button>
+        </div>
+        <button type="button" class="chip-btn" data-trial-finish>Finish now</button>
         <button type="button" class="chip-btn" data-trial-stop>Stop</button>
       </div>
     </div>
