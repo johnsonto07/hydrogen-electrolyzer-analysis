@@ -5,25 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Model Checks | Hydrogen Electrolysis</title>
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/site.css">
   <style>
+    body { overflow: auto; height: auto; min-height: 100%; }
+    .wrap { width: min(860px, calc(100% - 40px)); margin: 0 auto; }
     main { padding: 40px 0 64px; }
-    h1 { font-size: 30px; margin-bottom: 8px; }
-    .lead { color: var(--muted); margin-bottom: 24px; }
-    .check { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
-    .check h2 { font-size: 18px; margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-    .badge { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 1px 10px; color: var(--surface); }
-    .pass { background: var(--h2); } .fail { background: var(--warn); }
-    .check p { margin: 0 0 8px; font-size: 15px; }
-    .check table.data { font-size: 14px; }
+    h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.035em; font-size: 32px; margin: 0 0 8px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    .lead a { color: var(--lav); }
+    code { font-family: var(--mono); font-size: .92em; color: var(--lav-soft); }
+    .check { background: var(--card-solid); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+    .check h2 { font-family: var(--ui); font-size: 17px; font-weight: 600; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .badge { font-size: 12px; font-weight: 700; letter-spacing: .04em; border-radius: 999px; padding: 2px 10px; color: var(--bg-0); }
+    .pass { background: var(--lav); } .fail { background: #d4864e; }
+    .check p { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+    .check .small { font-size: 14px; }
     .check .table-wrap { margin-top: 8px; }
-    .summary { font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+    .check .data-table { min-width: 0; }
+    .summary { font-size: 18px; font-weight: 600; margin: 0 0 18px; }
   </style>
 </head>
 <body>
   <main class="wrap">
     <h1>Model checks</h1>
-    <p class="lead">Runs <code>model.js</code> against <code>data/electrolysis_data.csv</code> after fitting the two uncertain parameters. <a href="index.html#model">Back to the model</a></p>
+    <p class="lead">Runs <code>model.js</code> against <code>data/electrolysis_data.csv</code> after fitting the two uncertain parameters. <a href="index.html#findings/model">Back to the model</a></p>
     <p class="summary" data-summary>Running…</p>
     <div data-results></div>
   </main>
@@ -43,7 +48,7 @@
     }
     function f(v, d) { return v.toFixed(d); }
     function table(head, rows) {
-      return '<div class="table-wrap"><table class="data"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
+      return '<div class="table-wrap"><table class="data-table"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') +
         '</tr></thead><tbody>' + rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
     var results = [];

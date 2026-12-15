@@ -9,9 +9,13 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 /* ---------------- tabs ---------------- */
+// #experiment, #findings, or #findings/<section> for a part of the write-up
 let scene = null;
-function showView(name) {
+let findingsMod = null;
+function showView(hash) {
+  let [name, section] = hash.split('/');
   if (name !== 'findings') name = 'experiment';
+  const changed = document.body.dataset.view !== name;
   document.body.dataset.view = name;
   $('#experiment').hidden = name !== 'experiment';
   $('#findings').hidden = name !== 'findings';
@@ -19,8 +23,22 @@ function showView(name) {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (scene) name === 'experiment' ? scene.resume() : scene.pause();
+  if (name === 'findings') {
+    if (!findingsMod) findingsMod = import('./findings/findings.js').then((m) => { m.initFindings(); return m; });
+    const target = section && document.getElementById(section);
+    if (target) requestAnimationFrame(() => target.scrollIntoView({ behavior: changed ? 'auto' : 'smooth', block: 'start' }));
+    else if (changed) scrollTo(0, 0);
+  }
 }
 addEventListener('hashchange', () => showView(location.hash.slice(1)));
+// links inside the write-up scroll even when the hash is already the same
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[data-goto]');
+  if (!a) return;
+  e.preventDefault();
+  history.replaceState(null, '', `#findings/${a.dataset.goto}`);
+  showView(`findings/${a.dataset.goto}`);
+});
 showView(location.hash.slice(1));
 
 /* ---------------- readout ---------------- */

@@ -1,6 +1,6 @@
 # Model notes
 
-These notes explain the model in the "Model" section of the site: what each equation is, where every number comes from, which values were fitted to my data, and where the model stops being right. The code is in `model.js` (math only) and `model-ui.js` (sliders and charts). The checks are in `test.html`.
+These notes explain the cell model behind the 3D experiment and the "Model" section of the Findings tab: what each equation is, where every number comes from, which values were fitted to my data, and where the model stops being right. The math is in `js/model.js`. The checks are in `test.html`.
 
 ## 1. What the model does
 
@@ -82,7 +82,7 @@ R_Ω = arccosh(s / D) / (π κ L)
 
 - This is the same geometry factor as the capacitance of a two-wire transmission line. Current flow in a resistor and electric field lines in a capacitor both obey Laplace's equation, so they share the same solution.
 - My numbers: D = 6 mm, s = 38 mm, L = 50 mm. That gives arccosh(6.33) = 2.53, so R_Ω = 2.53 / (π κ L).
-- Area and length are linked by A = πDL + πD²/4 (curved side plus the flat bottom). For L = 50 mm, A = 971 mm². The area slider changes L at a fixed 6 mm diameter.
+- Area and length are linked by A = πDL + πD²/4 (curved side plus the flat bottom). For L = 50 mm, A = 971 mm². The model changes the area by changing L at a fixed 6 mm diameter.
 - Spacing enters only through a logarithm (arccosh(x) ≈ ln(2x) for large x). Moving the rods from 38 mm apart to 19 mm apart lowers R by only about 28%, not 50%. This is different from parallel plates, where R ∝ spacing. Rods behave this way because most of the resistance is in the crowded region right around each rod.
 
 ### 3.4 Conductivity of NaHCO₃, κ(c)
@@ -179,7 +179,7 @@ Two features of the data (slope and offset) pin down two parameters, so the fit 
   1. Start with the bracket [0, (V − E_rev)/R_Ω]. At I = 0, g = E_rev < V. At the upper end, the ohmic term alone uses all of V − E_rev, so g ≥ V. The answer must lie in between.
   2. Evaluate g at the midpoint. If it is above V, the answer is in the lower half; otherwise it is in the upper half.
   3. Repeat 80 times. The bracket shrinks by 2⁸⁰, far below any meaningful current.
-- **Why bisection:** it is slower than Newton's method but can't fail or diverge, which matters when a user drags sliders to extreme values.
+- **Why bisection:** it is slower than Newton's method but can't fail or diverge, which matters when someone turns the experiment's controls to extreme settings.
 - **Below E_rev:** the model returns I = 0. Water can't be split below the thermodynamic minimum. A negative current would mean the cell running as a fuel cell, which needs stored H₂ and O₂ that this cell doesn't have.
 
 ## 8. How well it matches (test.html)
@@ -205,7 +205,7 @@ A few notes on these checks:
 3. **The concentration is effective, not measured.** See Section 5.
 4. **Rod geometry is idealized.** The arccosh formula assumes infinitely long rods far from walls. Real rods were tilted, in tubes, with clips in the solution.
 5. **No side reactions at the anode.** Graphite oxidation to CO₂, and CO₂ from bicarbonate, would use current without making O₂. They don't change the H₂ prediction at the cathode, but they mean anode kinetics are not pure O₂ evolution.
-6. **Slider ranges go beyond the data.** The model is fitted only at 38 mm, 971 mm², and 4.0 to 6.5 V. Predictions at very different settings (for example 1 mol/L, where conductivity would be about 48 mS/cm) rest on the conductivity formula and the geometry formula without data to check them.
+6. **The experiment's controls go beyond the data.** The model is fitted only at 38 mm, 971 mm², and 4.0 to 6.5 V. Predictions at very different settings (for example 1 mol/L, where conductivity would be about 48 mS/cm) rest on the conductivity formula and the geometry formula without data to check them.
 7. **No heating, pH change, or bubble effects at high current.** These would make the real I–V curve bend away from the model at large currents.
 
 ## 10. Talking points
@@ -217,6 +217,7 @@ A few notes on these checks:
 
 ## Files
 
-- `model.js`: constants, equations, solver, fit. No page code.
-- `model-ui.js`: sliders, readouts, and the three charts. Reuses the chart frame from `script.js`.
+- `js/model.js`: constants, equations, solver, fit. No page code.
+- `js/physics.js`: turns a voltage into the numbers the 3D experiment shows (current, gas rate, efficiency from the measured trials).
+- `js/findings/findings.js`: the Findings tab, including the model chart and the voltage budget.
 - `test.html`: the four checks with pass/fail. Open it through a local server (`python -m http.server`), the same as the main page.
