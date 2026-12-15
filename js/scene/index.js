@@ -14,6 +14,7 @@ import { createPour } from './pour.js';
 import { createSoda } from './soda.js';
 import { createSpacing } from './spacing.js';
 import { cableGeometry } from './shapes.js';
+import { createImprovedSetup } from './improved.js';
 import * as State from '../state.js';
 import { opFromState } from '../physics.js';
 
@@ -74,6 +75,10 @@ export function createExperimentScene(canvas, ui) {
   const red = buildLead(redPoints(tailOf(anode), 0), COLORS.wireRed);
   scene.add(black, red);
 
+  // the improved setup, hidden until the toggle asks for it
+  const improved = createImprovedSetup({ scene, beaker, supply, mine: { cathode, anode, black, red } });
+  const shownLevel = () => improved.levelFor(State.get().levelMl);
+
   const tickers = new Set();
   const tickersAdd = (f) => tickers.add(f);
 
@@ -82,10 +87,10 @@ export function createExperimentScene(canvas, ui) {
 
   // --- voltage knobs, display, bubbles, wire glow: all driven by the model current ---
   const knobs = createSupplyControls({ canvas, controls, picker, supply, ui, onStep: ui.onKnobStep });
-  const bubbles = createBubbles({
-    electrodes: [cathode, anode], isMobile: st.isMobile, getLevelMl: () => State.get().levelMl,
-  });
+  const bubbles = createBubbles({ electrodes: [cathode, anode], isMobile: st.isMobile, getLevelMl: shownLevel });
+  const bubblesI = createBubbles({ electrodes: [improved.cathode, improved.anode], isMobile: st.isMobile, getLevelMl: shownLevel });
   const pulses = createLeadPulses(black, red);
+  const pulsesI = createLeadPulses(improved.leads.black, improved.leads.red);
   let op = opFromState(State.get());
   let Ivis = op.I;                          // eased current for the visuals (about 0.6 s)
   knobs.showReading(op.V, op.I);
@@ -96,8 +101,17 @@ export function createExperimentScene(canvas, ui) {
   tickersAdd((dt) => {
     Ivis += (op.I - Ivis) * (1 - Math.exp(-dt / 0.6));
     knobs.update(dt);
-    bubbles.update(dt, Ivis, op.V);
-    pulses.update(dt, Ivis);
+    // only the setup on the table makes gas; the other one's bubbles finish rising
+    const imp = improved.mode === 'improved' && improved.k > 0.75;
+    const mineOn = improved.mode === 'mine' && improved.k < 0.05;
+    bubbles.update(dt, mineOn ? Ivis : 0, op.V);
+    bubblesI.update(dt, imp ? Ivis : 0, op.V);
+    pulses.update(dt, mineOn ? Ivis : 0);
+    pulsesI.update(dt, imp ? Ivis : 0);
+    if (improved.tick(dt)) {
+      beaker.userData.parts.setLevel(shownLevel());
+      renderer.shadowMap.needsUpdate = true;
+    }
   });
 
   // --- the cell's setup: liquid level, baking soda, rod spacing ---
@@ -105,7 +119,8 @@ export function createExperimentScene(canvas, ui) {
   const rimLimit = GEO.beakerRIn - GEO.tube.rOut - 0.25;   // the tube top must stay inside the glass
   let lastSpacing = null, leadDirty = false;
   function applySetup(s) {
-    beaker.userData.parts.setLevel(s.levelMl);
+    improved.setMode(s.mode);
+    beaker.userData.parts.setLevel(shownLevel());
     if (s.spacingMm !== lastSpacing) {
       lastSpacing = s.spacingMm;
       const x = cathode.position.x + s.spacingMm / 10;
@@ -178,8 +193,11 @@ export function createExperimentScene(canvas, ui) {
   }
 
   // --- trial visuals: gas in the tubes, the predicted line, label anchors ---
-  const cathP = cathode.userData.parts, anodeP = anode.userData.parts;
   const T = GEO.tube;
+  // the pair of electrodes in use: mine, or the improved ones
+  const act = () => (State.get().mode === 'improved'
+    ? [improved.cathode.userData.parts, improved.anode.userData.parts]
+    : [cathode.userData.parts, anode.userData.parts]);
   const tmp = new THREE.Vector3();
   function toScreen(obj, x, y) {
     tmp.set(x, y, 0);
@@ -190,27 +208,31 @@ export function createExperimentScene(canvas, ui) {
   }
   // screen points just left and right of a tube at a given gas reading (mL)
   function tubeEdges(parts, ml) {
-    const y = parts.gasTopY(ml);
-    const a = toScreen(parts.tubeGroup, -T.rOut, y), b = toScreen(parts.tubeGroup, T.rOut, y);
+    const y = parts.gasTopY(ml), r = parts.tubeROut || T.rOut;
+    const a = toScreen(parts.tubeGroup, -r, y), b = toScreen(parts.tubeGroup, r, y);
     return a.x < b.x ? { left: a, right: b } : { left: b, right: a };
   }
   const trialView = {
     setGas(h2Ml, o2Ml) {
-      cathP.setGasMl(h2Ml);
-      anodeP.setGasMl(o2Ml);
+      const [c, a] = act();
+      c.setGasMl(h2Ml);
+      a.setGasMl(o2Ml);
     },
-    showPredicted(ml) { cathP.showGhost(ml); },
-    edges: { h2: (ml) => tubeEdges(cathP, ml), o2: (ml) => tubeEdges(anodeP, ml) },
+    showPredicted(ml) { act()[0].showGhost(ml); },
+    edges: { h2: (ml) => tubeEdges(act()[0], ml), o2: (ml) => tubeEdges(act()[1], ml) },
     // a close view of the tops of both tubes, where the gas collects
     focus() {
       st.holdOrbit('trial', true);
       scene.updateMatrixWorld(true);
-      const a = cathP.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU, 0));
-      const b = anodeP.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU, 0));
+      const [cP, aP] = act();
+      const big = !!cP.capacityMl;     // the improved tubes are taller and fill further down
+      const a = cP.tubeGroup.localToWorld(new THREE.Vector3(0, cP.topU || T.topU, 0));
+      const b = aP.tubeGroup.localToWorld(new THREE.Vector3(0, aP.topU || T.topU, 0));
       // portrait screens: less room for side labels, and the cards sit low, so aim lower
       const tall = camera.aspect < 1;
-      const tgt = a.clone().add(b).multiplyScalar(0.5).add(v(0, tall ? -6 : -2.6, 0));
-      const halfW = Math.abs(b.x - a.x) / 2 + (tall ? 4.4 : 5.5), halfH = 6.2;
+      const drop = big ? (tall ? -7.5 : -4.4) : (tall ? -6 : -2.6);
+      const tgt = a.clone().add(b).multiplyScalar(0.5).add(v(0, drop, 0));
+      const halfW = Math.abs(b.x - a.x) / 2 + (tall ? 4.4 : 5.5), halfH = big ? 10.6 : 6.2;
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const dist = Math.max(controls.minDistance, Math.max(halfW / (tanH * camera.aspect), halfH / tanH));
       const pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(dist, 1.3, 0)).add(tgt);
@@ -223,13 +245,15 @@ export function createExperimentScene(canvas, ui) {
     stage: st,
     picker,
     parts: { supply, beaker, cathode, anode, small, bag, leads: { black, red }, table },
+    bubblesI,
     bubbles,
     pulses,
     trial: trialView,
     flyTo,
     pour: (ml) => pour.pour(ml),
     addSoda: () => sodaFx.add(),
-    busy: () => pour.busy() || sodaFx.busy(),
+    busy: () => pour.busy() || sodaFx.busy() || improved.moving,
+    improved,
     get smallMl() { return pour.smallMl; },
     get pourPhase() { return pour.phase; },
     resetSetup() { pour.reset(); },

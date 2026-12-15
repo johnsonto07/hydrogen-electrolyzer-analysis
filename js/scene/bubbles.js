@@ -64,10 +64,11 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
 
   function spawn(set, escapeShare, immersed) {
     if (set.list.length >= set.cap) return;
-    const escape = Math.random() < escapeShare;
+    const B = set.parts.bub;      // the improved electrodes say where bubbles may form and go
+    const escape = !B && Math.random() < escapeShare;
     const r = set.rMin + Math.random() * (set.rMax - set.rMin);
     // escaping bubbles start low on the rod, below the tube mouth
-    const top = Math.min(GEO.rod.len - 0.35, immersed, set.parts.liquidTop() - 0.4);
+    const top = B ? B.spawnTop : Math.min(GEO.rod.len - 0.35, immersed, set.parts.liquidTop() - 0.4);
     const a = escape ? 0.2 + Math.random() * (T.mouthU - 0.5) : 0.25 + Math.random() * Math.max(0.2, top - 0.25);
     const th = Math.random() * Math.PI * 2;
     set.list.push({
@@ -100,7 +101,8 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
           b.y += b.speed * dt;
           // stay in the gap between rod and tube wall
           const rad = Math.hypot(b.x, b.z);
-          const lo = rodR + b.r, hi = b.y > T.mouthU - 0.3 ? tubeIn - b.r : 2;
+          const lo = rodR + b.r;
+          const hi = set.parts.bub ? set.parts.bub.wallR(b.y) - b.r : b.y > T.mouthU - 0.3 ? tubeIn - b.r : 2;
           const want = Math.min(hi, Math.max(lo, rad + (Math.random() - 0.5) * 0.02));
           b.x *= want / rad; b.z *= want / rad;
           if (b.y + b.r >= top) { b.mode = 2; b.t = 0; }

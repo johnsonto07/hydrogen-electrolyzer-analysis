@@ -60,6 +60,29 @@
     <aside class="readout card" data-readout aria-label="Live readout from the model">
       <div class="readout-head"><span class="dot" aria-hidden="true"></span>Live readout
         <button type="button" class="readout-more" data-readout-more aria-expanded="false">More</button></div>
+      <div class="cmp" data-cmp hidden>
+        <p class="cmp-badge">Predicted, not measured</p>
+        <table class="cmp-table">
+          <caption class="sr-only">My setup next to the improved setup at the same voltage</caption>
+          <thead><tr><th scope="col">At <span data-c="V">5.50</span> V</th><th scope="col">Mine</th><th scope="col">Improved</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Current</th><td><span data-c="I0">–</span><small>A</small></td><td><span data-c="I1">–</span><small>A</small></td></tr>
+            <tr class="extra"><th scope="row">Resistance</th><td><span data-c="R0">–</span><small>Ω</small></td><td><span data-c="R1">–</span><small>Ω</small></td></tr>
+            <tr class="extra"><th scope="row">H<sub>2</sub> rate</th><td><span data-c="rate0">–</span><small>mL/min</small></td><td><span data-c="rate1">–</span><small>mL/min</small></td></tr>
+            <tr><th scope="row">H<sub>2</sub> per run</th><td><span data-c="run0">–</span><small>mL</small></td><td><span data-c="run1">–</span><small>mL</small></td></tr>
+            <tr class="cmp-sub"><th scope="row"><span class="sr-only">Run length and efficiency</span></th><td>60 s, <span data-c="fe0">–</span>%</td><td>3 min, 90%</td></tr>
+            <tr class="extra"><th scope="row">Energy per kg H<sub>2</sub></th><td><span data-c="e0">–</span><small>kWh</small></td><td><span data-c="e1">–</span><small>kWh</small></td></tr>
+          </tbody>
+        </table>
+        <p class="cmp-note extra" data-c="same"></p>
+        <div class="spark extra">
+          <div class="spark-head"><span>Current, logged every 1 s</span><b><span data-c="sparkI">–</span> A</b></div>
+          <svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true" data-spark>
+            <path class="spark-area" d=""/><path class="spark-line" d=""/>
+          </svg>
+          <div class="spark-foot"><span data-c="sparkSpan">last 60 s</span><span>model</span></div>
+        </div>
+      </div>
       <dl>
         <div class="row"><dt>Voltage</dt><dd><span data-r="V">5.50</span><small>V</small></dd></div>
         <div class="row"><dt>Current</dt><dd><span data-r="I">–</span><small>A</small></dd></div>
@@ -114,7 +137,7 @@
       <div class="trial-top">
         <span class="rec" aria-hidden="true"></span>
         <span class="trial-state" data-trial-state>Trial running</span>
-        <span class="trial-time"><span data-trial-t>00:00.0</span><small> / 01:00</small></span>
+        <span class="trial-time"><span data-trial-t>00:00.0</span><small data-trial-total> / 01:00</small></span>
       </div>
       <div class="trial-bar"><span data-trial-bar></span></div>
       <div class="trial-actions">
@@ -249,8 +272,12 @@
     <div class="controlbar card" data-controlbar>
       <button type="button" class="btn btn-ghost" data-reset-view>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
-        Reset view
+        <span class="btn-label">Reset view</span>
       </button>
+      <div class="seg" role="group" aria-label="Which setup" data-mode>
+        <button type="button" data-mode-btn="mine" aria-pressed="true">My setup</button>
+        <button type="button" data-mode-btn="improved" aria-pressed="false">Improved<span class="seg-long"> setup</span></button>
+      </div>
       <span class="hint" data-hint>Turn a V knob, pour water, add baking soda or slide the red-clip rod</span>
       <button type="button" class="btn btn-primary" data-trial-run>
         <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>

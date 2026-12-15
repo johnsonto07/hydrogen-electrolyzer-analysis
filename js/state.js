@@ -12,6 +12,7 @@ const state = {
   sodaG: null,       // baking soda added in total, g (set from the model fit at start)
   spacingMm: 38,     // rod spacing, centre to centre, mm
   spilledMl: 0,      // water that went over the rim onto the table, mL
+  mode: 'mine',      // 'mine' (my real setup) or 'improved' (the setup my error analysis proposes)
 };
 
 const listeners = new Set();

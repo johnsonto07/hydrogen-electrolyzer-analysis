@@ -119,11 +119,65 @@ export function isOriginalSetup(s) {
 }
 
 // The operating point for the current settings: model current at this voltage
-// for the level, concentration and spacing in the beaker.
+// for the level, concentration and spacing in the beaker. In the improved
+// setup it is the prediction for that setup instead.
 export function opFromState(s) {
+  if (s.mode === 'improved') return improvedOp(s.V);
   return operatingPoint(s.V, {
     c: soda(s).c,
     areaMm2: areaMm2(s.levelMl),
     spacingMm: s.spacingMm ?? START_SPACING_MM,
   });
+}
+
+/* ---------- the improved setup (predicted, never built) ---------- */
+// What my error analysis proposes: 1 M KOH instead of baking soda, rods held
+// at a fixed spacing, a funnel over each rod, and 3 min runs with the current
+// logged every second. The model is the same; only its inputs change:
+// - conductivity of 1 M KOH from Gilliam et al. (2007), see model.js kohConductivity
+// - the same graphite rods (same j0) with 50 mm of each bare, so the same area
+// - 46 mm spacing, set by the holder so the two funnels fit side by side
+// - efficiency: the 90% slope of my volume-vs-current fit (the funnels catch the
+//   gas that escaped above 5.5 V), minus the fixed 0.073 mL lost in every run
+export const IMPROVED = {
+  kohM: 1.0,
+  spacingMm: 46,
+  areaMm2: M.defaults.areaMm2,
+  runS: 180,
+  tubeMl: 50,
+  levelMl: 900,
+  fixedLossMl: 0.073,       // intercept of my volume-vs-current fit, mL per run
+  massG: 900,               // the solution, for how fast it warms
+};
+const E_TN = 1.48;          // thermoneutral voltage, V: above it the cell gives off heat
+
+// T in K: the trial passes a rising temperature as the cell warms
+export function improvedOp(V, T = M.T_K) {
+  const kappa = M.kohConductivity(IMPROVED.kohM, T);
+  const r = M.solve({ V, kappa, spacingMm: IMPROVED.spacingMm, areaMm2: IMPROVED.areaMm2, tS: IMPROVED.runS });
+  const fe = M.MARGINAL_FE;
+  const volRun = M.faradayVolume(r.I, IMPROVED.runS);
+  return {
+    ...r,
+    improved: true,
+    fe,
+    W: r.V * r.I,
+    ratePerMin: r.rateMlS * 60,
+    vol60: M.faradayVolume(r.I, 60),
+    vol60Measured: M.faradayVolume(r.I, 60) * fe,
+    volRun,                                                   // mL in 3 min at 100%
+    volRunExpected: Math.max(0, volRun * fe - IMPROVED.fixedLossMl),
+    heatW: r.I > 0 ? r.I * Math.max(0, V - E_TN) : 0,         // W into the solution
+  };
+}
+
+// The voltage the improved cell needs to pass current I (for "same current, less energy").
+export function improvedVoltageFor(I) {
+  if (!(I > 0)) return null;
+  let lo = 1.0, hi = 12;
+  for (let k = 0; k < 60; k++) {
+    const mid = (lo + hi) / 2;
+    if (improvedOp(mid).I > I) hi = mid; else lo = mid;
+  }
+  return (lo + hi) / 2;
 }

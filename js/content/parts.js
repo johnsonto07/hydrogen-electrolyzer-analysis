@@ -32,7 +32,7 @@ export const PARTS = {
       <p>A rod of graphite (the same stuff as pencil lead) connected to the negative post. It conducts electricity and doesn't dissolve in the solution.</p>
       <h3>Role in the reaction</h3>
       <p>Electrons arrive here and split water: 2H<sub>2</sub>O + 2e<sup>−</sup> → H<sub>2</sub> + 2OH<sup>−</sup>. That's the hydrogen I measured.</p>
-      <p class="spec"><b>My spec:</b> 6 mm graphite rod, about 50 mm under the liquid, about 38 mm (1.5 in) from the other rod, centre to centre.</p>
+      <p class="spec"><b>My spec:</b> 6 mm graphite rod, about 50 mm under the liquid, about 38 mm (1.5 in) from the other rod, center to center.</p>
       <p class="note">I set the spacing by hand each run, and it moved a little. That caused a 5–16% spread in current between repeat trials at the same voltage.</p>`,
     learn: 'reactions',
   },
@@ -150,6 +150,88 @@ export const PARTS = {
     body: `
       <p>Fine adjustment for the current limit. With the limit above what the cell draws, the supply runs in constant-voltage mode and this knob doesn't change the experiment.</p>
       <p class="spec">This knob isn't used on this page.</p>`,
+    learn: 'faraday',
+  },
+  /* ---------- the improved setup (predicted, not built) ---------- */
+  beakerKOH: {
+    name: '1000 mL beaker · 1 M KOH',
+    line: '900 mL of potassium hydroxide solution. Predicted, not measured.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The same beaker, now with 900 mL of 1 M potassium hydroxide (KOH) instead of baking soda solution. The extra liquid keeps both funnels under the surface.</p>
+      <h3>Why KOH</h3>
+      <p>1 M KOH conducts about 20 times better than my baking soda solution, about 20 S/m at 20 °C. The cell resistance drops from about 17&nbsp;Ω to under 1&nbsp;Ω, so far less voltage turns into heat in the liquid. Industrial alkaline electrolyzers use KOH for the same reason.</p>
+      <p class="note"><b>Safety:</b> KOH is caustic. It burns skin and can blind. Wear goggles and gloves, add the solid to water slowly because it gets hot, clean up spills with lots of water, and only do this with a teacher or lab supervisor.</p>
+      <p class="spec"><b>Predicted, not measured.</b> Conductivity from Gilliam et al., Int. J. Hydrogen Energy 32 (2007) 359–364.</p>`,
+    learn: 'electrolyte',
+  },
+  holder: {
+    name: 'Electrode holder',
+    line: 'Keeps both rods vertical and exactly 46 mm apart.',
+    kicker: 'Improved setup',
+    body: `
+      <p>A bar that sits across the rim with a ring for each tube. It holds the rods straight up at a fixed spacing for every run.</p>
+      <h3>Which error it fixes</h3>
+      <p>In my runs I set the spacing by hand, and it moved. That spread the current by 5–16% between repeats at the same voltage. With a fixed holder, the spacing is the same every time.</p>
+      <p class="spec"><b>Predicted, not measured.</b> 46 mm center to center, so the two funnels fit side by side.</p>`,
+    learn: 'faradaic',
+  },
+  iCathode: {
+    name: 'Graphite rod · cathode (−)',
+    line: 'Hydrogen forms on the bare bottom 50 mm.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The same 6 mm graphite rod, now vertical. A plastic sleeve covers it above the bottom 50 mm, so the wetted area stays the same as in my runs no matter how deep the liquid is.</p>
+      <p>Hydrogen still forms by 2H<sub>2</sub>O + 2e<sup>−</sup> → H<sub>2</sub> + 2OH<sup>−</sup>. In KOH there is plenty of OH<sup>−</sup> to carry the current.</p>
+      <p class="spec"><b>Predicted, not measured.</b></p>`,
+    learn: 'reactions',
+  },
+  iAnode: {
+    name: 'Graphite rod · anode (+)',
+    line: 'Oxygen forms on the bare bottom 50 mm.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The second rod, sleeved the same way. In basic solution the oxygen reaction is usually written 4OH<sup>−</sup> → O<sub>2</sub> + 2H<sub>2</sub>O + 4e<sup>−</sup>; the overall reaction is unchanged.</p>
+      <p class="note">Graphite slowly wears away as an anode at high current. A nickel anode would last longer and lower the voltage needed, but the prediction keeps graphite so only the planned changes differ.</p>
+      <p class="spec"><b>Predicted, not measured.</b></p>`,
+    learn: 'reactions',
+  },
+  iTubeH2: {
+    name: 'Funnel and 50 mL tube · H₂',
+    line: 'A wide funnel catches every bubble and feeds a 50 mL tube.',
+    kicker: 'Improved setup',
+    body: `
+      <p>A glass funnel sits upside down over the bare part of the rod and leads into a 50 mL graduated tube. A rubber stopper closes the top, with the rod passing through it.</p>
+      <h3>Which errors it fixes</h3>
+      <p>Above 5.5 V, bubbles escaped past my narrow tube. The funnel’s mouth is more than twice as wide as my old tube, so they all get caught. The bigger tube also holds a 3 min run, which makes the fixed 0.07 mL loss per run small and the volume easy to read.</p>
+      <p class="spec"><b>Predicted, not measured.</b> If a run would pass 50 mL, it stops when the tube is full.</p>`,
+    learn: 'faradaic',
+  },
+  iTubeO2: {
+    name: 'Funnel and 50 mL tube · O₂',
+    line: 'Collects the oxygen, half the hydrogen volume.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The same funnel and tube over the anode. It fills at half the rate of the hydrogen side.</p>
+      <p class="spec"><b>Predicted, not measured.</b></p>`,
+    learn: 'faradaic',
+  },
+  iClips: {
+    name: 'Clips above the liquid',
+    line: 'They grip the rod tops, so no metal touches the liquid.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The clips grip the top ends of the rods, above the stoppers. In my runs they gripped the bottoms under the liquid, where some current could pass through the metal jaws instead of the graphite.</p>
+      <p class="spec"><b>Predicted, not measured.</b></p>`,
+    learn: 'faradaic',
+  },
+  iLeads: {
+    name: 'Test leads',
+    line: 'Red from the + post, black from the − post.',
+    kicker: 'Improved setup',
+    body: `
+      <p>The same leads, now running up to the clips on the rod tops. A current logger in the circuit records the current every second, so the charge comes from adding up the readings instead of one reading per run.</p>
+      <p class="spec"><b>Predicted, not measured.</b></p>`,
     learn: 'faraday',
   },
 };

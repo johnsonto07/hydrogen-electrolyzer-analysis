@@ -43,7 +43,7 @@ function shadows(obj, cast = true, receive = true) {
 
 // short lavender dashes around a ring (the "predicted" line in the H2 tube)
 let dashTex = null;
-function dashTexture() {
+export function dashTexture() {
   if (dashTex) return dashTex;
   const c = document.createElement('canvas');
   c.width = 256; c.height = 8;
@@ -292,6 +292,30 @@ export function buildMainBeaker() {
 }
 
 /* ---------------------------------------------------------------- */
+// Alligator clip: two metal jaws and a rubber boot. Its jaws grip at the local
+// origin and the body points along +x; `tail` is where the lead leaves the boot.
+export function buildClip(clipColor, part) {
+  const clip = tag(new THREE.Group(), part);
+  const metal = matte(COLORS.metal, { roughness: 0.4, metalness: 0.5 });
+  const boot = matte(clipColor, { roughness: 0.6 });
+  for (const s of [-1, 1]) {
+    const jaw = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.18, 0.62, 2, 0.08), metal);
+    jaw.position.set(0.25, s * 0.42, 0);
+    jaw.rotation.z = s * -0.1;
+    clip.add(jaw);
+  }
+  const bootMesh = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.95, 0.85, 4, 0.36), boot);
+  bootMesh.position.set(1.75, 0, 0);
+  clip.add(bootMesh);
+  clip.scale.setScalar(1.35);
+  clip.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const tail = new THREE.Object3D();
+  tail.position.set(2.75, 0, 0);
+  clip.add(tail);
+  return { clip, tail };
+}
+
+/* ---------------------------------------------------------------- */
 // One electrode assembly: graphite rod, inverted collection tube over it, and the
 // alligator clip on the rod's bottom end. Built in a local frame whose +Y runs up
 // the rod from its bottom tip, then placed and tilted.
@@ -384,26 +408,10 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   frame.add(tubeGroup);
 
   // alligator clip on the rod's bottom end, body pointing toward where its lead comes in
-  const clip = tag(new THREE.Group(), 'clips');
-  const metal = matte(COLORS.metal, { roughness: 0.4, metalness: 0.5 });
-  const boot = matte(clipColor, { roughness: 0.6 });
-  for (const s of [-1, 1]) {
-    const jaw = new THREE.Mesh(new RoundedBoxGeometry(1.4, 0.18, 0.62, 2, 0.08), metal);
-    jaw.position.set(0.25, s * 0.42, 0);
-    jaw.rotation.z = s * -0.1;
-    clip.add(jaw);
-  }
-  const bootMesh = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.95, 0.85, 4, 0.36), boot);
-  bootMesh.position.set(1.75, 0, 0);
-  clip.add(bootMesh);
+  const { clip, tail } = buildClip(clipColor, 'clips');
   clip.position.y = 0.85;
   clip.rotation.y = clipYaw;
-  clip.scale.setScalar(1.35);
-  clip.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   frame.add(clip);
-  const tail = new THREE.Object3D();
-  tail.position.set(2.75, 0, 0);
-  clip.add(tail);
 
   // move the rod bottom to x (cm) and lean it by tilt (radians from vertical)
   function place(x, tilt) {

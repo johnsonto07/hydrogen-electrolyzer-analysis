@@ -125,7 +125,8 @@ export function createSupplyControls({ canvas, controls, picker, supply, ui, onS
       }
     },
     showReading(V, I) {
-      display.draw([V.toFixed(2).padStart(5, '0'), I.toFixed(3), (V * I).toFixed(3)]);
+      const W = V * I;
+      display.draw([V.toFixed(2).padStart(5, '0'), I.toFixed(3), W < 10 ? W.toFixed(3) : W.toFixed(2)]);
     },
     get dragging() { return !!drag; },
   };

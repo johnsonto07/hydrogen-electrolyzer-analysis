@@ -5,7 +5,7 @@ import * as State from './state.js';
 import { sound } from './sound.js';
 import {
   setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
-  START_ML, START_SPACING_MM, SPACING_RANGE,
+  START_ML, START_SPACING_MM, SPACING_RANGE, improvedVoltageFor,
 } from './physics.js';
 
 const M = window.H2Model;
@@ -112,12 +112,96 @@ function updateReadout() {
   $('[data-setup-reset]').hidden = isOriginalSetup(s) && s.spilledMl === 0;
   lastI = r.I;
   syncSound();
+  if (s.mode === 'improved') updateCompare(s, r);
 
   const sl = $('[data-vscale]');
   sl.style.setProperty('--v', String(V / State.V_MAX));
   sl.setAttribute('aria-valuenow', fmt(V, 2));
   sl.setAttribute('aria-valuetext', `${fmt(V, 2)} volts, ${fmt(r.I, 3)} amps`);
   return r;
+}
+
+/* ---------------- improved setup: comparison and 1 s current log ---------------- */
+function setC(k, t) { $$(`[data-c="${k}"]`).forEach((el) => { el.textContent = t; }); }
+function updateCompare(s, imp) {
+  const mine = opFromState({ ...s, mode: 'mine' });
+  const on = mine.I > 1e-4, onI = imp.I > 1e-4;
+  setC('V', fmt(s.V, 2));
+  setC('I0', fmt(mine.I, 3)); setC('I1', fmt(imp.I, imp.I < 10 ? 3 : 2));
+  setC('R0', fmt(mine.R, 1)); setC('R1', fmt(imp.R, 2));
+  setC('rate0', fmt(mine.ratePerMin, 2)); setC('rate1', fmt(imp.ratePerMin, 1));
+  setC('run0', fmt(mine.vol60Measured, 2)); setC('run1', fmt(imp.volRunExpected, 1));
+  setC('fe0', fmt(mine.fe * 100, 1));
+  setC('e0', on ? fmt(mine.kWhPerKg / mine.fe, 0) : '–'); setC('e1', onI ? fmt(imp.kWhPerKg / imp.fe, 0) : '–');
+  const same = $('[data-c="same"]');
+  const Vs = on ? improvedVoltageFor(mine.I) : null;
+  if (Vs) {
+    const save = 1 - (Vs / imp.fe) / (s.V / mine.fe);
+    same.innerHTML = `My ${fmt(mine.I, 3)} A needs only <b>${fmt(Vs, 2)} V</b> in the improved cell, about <b>${fmt(save * 100, 0)}% less energy</b> per kg of hydrogen.`;
+  } else {
+    same.textContent = 'Below about 3 V neither cell passes much current.';
+  }
+  if (!trialLog) pushIdleLog(imp.I, false);
+}
+// The sparkline: while idle it logs the model current once a second; during an
+// improved run it shows that run's log (the current creeps up as the cell warms).
+const idleLog = [];
+let trialLog = null;
+function pushIdleLog(I, tick) {
+  if (tick) { idleLog.push(I); if (idleLog.length > 60) idleLog.splice(0, 1); }
+  else if (idleLog.length) idleLog[idleLog.length - 1] = I;
+  else idleLog.push(I);
+  drawSpark(idleLog, 60, 'last 60 s');
+}
+function drawSpark(data, span, label) {
+  const svg = $('[data-spark]');
+  if (!svg || !data.length) return;
+  const W = 240, H = 46, pad = 5;
+  let lo = Math.min(...data), hi = Math.max(...data);
+  const minSpan = Math.max(1e-6, hi * 0.002);
+  if (hi - lo < minSpan) { const m = (hi + lo) / 2; lo = m - minSpan; hi = m + minSpan; }
+  const x = (i) => (span <= 1 ? 0 : (i / (span - 1)) * W);
+  const y = (val) => H - pad - ((val - lo) / (hi - lo)) * (H - 2 * pad);
+  let d = '';
+  data.forEach((val, i) => { d += `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(val).toFixed(1)}`; });
+  const end = x(data.length - 1).toFixed(1);
+  svg.querySelector('.spark-line').setAttribute('d', d);
+  svg.querySelector('.spark-area').setAttribute('d', `${d}L${end} ${H}L0 ${H}Z`);
+  setC('sparkI', fmt(data[data.length - 1], 3));
+  setC('sparkSpan', label);
+}
+setInterval(() => {
+  if (State.get().mode !== 'improved' || trialLog || document.hidden) return;
+  pushIdleLog(opFromState(State.get()).I, true);
+}, 1000);
+
+function idleHintFor(mode) {
+  return mode === 'improved' ? 'Predicted, not measured. Turn a V knob or run a 3 min trial' : IDLE_HINT;
+}
+function initMode() {
+  const btns = $$('[data-mode-btn]');
+  const hint = $('[data-hint]');
+  const show = (mode) => {
+    document.body.dataset.mode = mode;
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.modeBtn === mode)));
+    $('[data-cmp]').hidden = mode !== 'improved';
+    const tp = document.body.dataset.trial;
+    if (tp !== 'running' && tp !== 'refill') hint.textContent = idleHintFor(mode);
+  };
+  btns.forEach((b) => b.addEventListener('click', () => {
+    const mode = b.dataset.modeBtn;
+    if (mode === State.get().mode) return;
+    if (State.locked()) { ui.toast('Settings stay fixed while a trial runs'); return; }
+    if (scene && scene.busy()) { ui.toast('One moment, still moving things'); return; }
+    if (trial) trial.clear();
+    ui.closePopup();
+    idleLog.length = 0;
+    trialLog = null;
+    State.set({ mode }, 'mode');
+    ui.say(mode === 'improved' ? 'Showing the improved setup. Everything here is predicted, not measured.' : 'Showing my setup.');
+  }));
+  State.subscribe((st) => show(st.mode));
+  show(State.get().mode);
 }
 
 // The small scale in the readout: shows where you are against the tested range.
@@ -194,6 +278,7 @@ const ui = {
     return { top: nav, bottom };
   },
   showTooltip(id, x, y) {
+    id = partFor(id);
     const p = PARTS[id];
     tipId = id;
     if (p) ui.showTip(p.name, LIVE_LINES[id] ? LIVE_LINES[id]() : p.line, x, y);
@@ -221,6 +306,7 @@ const ui = {
     tt.classList.remove('is-on');
   },
   openPopup(id, x, y) {
+    id = partFor(id);
     const p = PARTS[id];
     if (!p) return;
     $('[data-popup-kicker]', pop).textContent = p.kicker;
@@ -271,10 +357,16 @@ const ui = {
     if (scene) scene.picker?.clearSelection();
   },
 };
+// in the improved setup the shared beaker opens its KOH text
+function partFor(id) {
+  return State.get().mode === 'improved' && id === 'beaker' ? 'beakerKOH' : id;
+}
+const NOT_IN_IMPROVED = 'Not used in the improved setup. Switch to “My setup” to use it.';
 // tooltips that show the current setup
 const LIVE_LINES = {
-  waterBeaker: () => `${fmt(scene ? scene.smallMl : 150, 0)} mL of water. Click to pour 100 mL, or hold to keep pouring.`,
+  waterBeaker: () => (State.get().mode === 'improved' ? NOT_IN_IMPROVED : `${fmt(scene ? scene.smallMl : 150, 0)} mL of water. Click to pour 100 mL, or hold to keep pouring.`),
   bag: () => {
+    if (State.get().mode === 'improved') return NOT_IN_IMPROVED;
     const s = State.get(), k = soda(s);
     return `${fmt(k.g, 1)} g in ${fmt(s.levelMl, 0)} mL, ${fmt(k.c, 3)} mol/L. Click to add 1 g.`;
   },
@@ -284,6 +376,7 @@ const LIVE_LINES = {
 };
 let tipId = null;
 setInterval(() => ui.refreshTip(), 200);
+const IDLE_HINT = 'Turn a V knob, pour water, add baking soda or slide the red-clip rod';
 let lastPart = null; // the Learn more panel opens at this part's topic
 let toastTimer = 0;
 $('[data-popup-close]').addEventListener('click', () => ui.closePopup());
@@ -363,6 +456,7 @@ async function boot() {
   State.set({ sodaG: startSodaG() }, 'system');
   initSound();
   initScale();
+  initMode();
   initSetup();
   const more = $('[data-readout-more]');
   more.addEventListener('click', () => {
@@ -387,13 +481,19 @@ async function boot() {
   // 60 s trial
   const { createTrial } = await import('./trial.js');
   const hint = $('[data-hint]');
-  const idleHint = hint.textContent;
   trial = createTrial({
     scene, ui,
     onPhase(p) {
-      hint.textContent = p === 'running' || p === 'refill' ? 'Gas collects at the top of each tube' : idleHint;
-      if (p === 'running' || p === 'refill') ui.closePopup();
+      const mode = State.get().mode, live = p === 'running' || p === 'refill';
+      hint.textContent = live ? 'Gas collects at the top of each tube' : idleHintFor(mode);
+      if (live) ui.closePopup();
+      if (live && mode === 'improved' && !trialLog) {
+        trialLog = [];
+        drawSpark([opFromState(State.get()).I], 181, 'this run');
+      }
+      if (p === 'idle') trialLog = null;
     },
+    onLog(log, span) { trialLog = log; drawSpark(log, span + 1, 'this run'); },
   });
   State.onBlocked(() => ui.toast('Settings stay fixed while a trial runs'));
   window.__trial = trial;

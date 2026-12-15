@@ -81,6 +81,7 @@ export function createPour({ canvas, controls, picker, small, scene, ui, st, onB
 
   function begin(amount, hold) {
     if (State.locked()) { ui.toast('Settings stay fixed while a trial runs'); return false; }
+    if (State.get().mode === 'improved') { ui.toast('The improved setup is fixed. Switch to “My setup” to change things.'); return false; }
     if (phase === 'pour') { want += amount; holding = hold; return true; }
     if (phase !== 'rest') return false;
     if (P.ml < 1) return false;

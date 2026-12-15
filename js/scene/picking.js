@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 // Parts that sit inside the beaker win over the beaker glass in front of them.
-const INNER = new Set(['cathode', 'anode', 'tubeH2', 'tubeO2', 'clips', 'leads']);
+const INNER = new Set(['cathode', 'anode', 'tubeH2', 'tubeO2', 'clips', 'leads',
+  'iCathode', 'iAnode', 'iTubeH2', 'iTubeO2', 'iClips', 'iLeads', 'holder']);
 // parts you drag (knobs turn, the anode slides) show a grab cursor
 const GRAB = new Set(['knob_vCoarse', 'knob_vFine', 'anode', 'tubeO2']);
 
@@ -38,6 +39,9 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
     for (const h of hits) {
       let o = h.object, id = null;
       if (o.userData.noPick) continue;
+      let shown = true;     // skip parts that are hidden (the setup not in use)
+      for (let a = o; a; a = a.parent) if (!a.visible) { shown = false; break; }
+      if (!shown) continue;
       while (o && !id) { id = o.userData.part; o = o.parent; }
       if (!id) continue;
       if (!first) first = id;

@@ -137,6 +137,22 @@
     return kappaScm * 100;                     // S/m
   }
 
+  // Conductivity of aqueous KOH, S/m, at molarity Mkoh (mol/L) and T (K).
+  // Empirical fit for 0-12 M and 0-100 C from R. J. Gilliam, J. W. Graydon,
+  // D. W. Kirk and S. J. Thorpe, "A review of specific conductivities of potassium
+  // hydroxide solutions for various concentrations and temperatures",
+  // Int. J. Hydrogen Energy 32 (2007) 359-364, eq. 2 (sigma in S/cm):
+  //   sigma = -2.041 M - 0.0028 M^2 + 0.005332 M T + 207.2 M / T
+  //           + 0.001043 M^3 - 0.0000003 M^2 T^2
+  // 1 M at 20 C gives about 0.20 S/cm (20 S/m), about 20 times the fitted
+  // baking soda solution. Used only for the "Improved setup" prediction.
+  function kohConductivity(Mkoh, T) {
+    var m = Mkoh;
+    var sScm = -2.041 * m - 0.0028 * m * m + 0.005332 * m * T + 207.2 * m / T
+      + 0.001043 * m * m * m - 0.0000003 * m * m * T * T;
+    return sScm * 100;                         // S/m
+  }
+
   // Immersed length of a rod, mm, for a given wetted area per electrode (mm^2).
   // Area = pi D L (side) + pi D^2 / 4 (bottom end); solve for L.
   function lengthFromArea(areaMm2) {
@@ -149,8 +165,9 @@
   // This is the same geometry factor as the capacitance of a two-wire line
   // (Smythe, Static and Dynamic Electricity; any EM text), because current flow
   // in a resistor and field lines in a capacitor obey the same Laplace equation.
-  function ohmicResistance(c, spacingMm, areaMm2, T) {
-    var kappa = conductivity(c, T);                       // S/m
+  // kappa (S/m) can be given directly for an electrolyte other than NaHCO3.
+  function ohmicResistance(c, spacingMm, areaMm2, T, kappa) {
+    if (kappa == null) kappa = conductivity(c, T);        // S/m
     var Lm = lengthFromArea(areaMm2) / 1000;              // m
     var geom = Math.acosh(spacingMm / ROD_D_MM);          // dimensionless; needs s > D
     return geom / (Math.PI * kappa * Lm);                 // ohms
@@ -171,7 +188,8 @@
   /* ------------------------------------------------------------------ */
 
   // Returns everything the page needs at one operating point.
-  // p = { V, c, spacingMm, areaMm2, tS, j0 }  (missing fields fall back to defaults/fit)
+  // p = { V, c, spacingMm, areaMm2, tS, j0, kappa }  (missing fields fall back to defaults/fit)
+  // kappa (S/m), if given, replaces the NaHCO3 conductivity (used for 1 M KOH).
   function solve(p) {
     var T = T_K;
     var V = p.V;                                             // applied voltage, V
@@ -181,7 +199,8 @@
     var t = p.tS != null ? p.tS : defaults.tS;               // s
     var j0 = p.j0 != null ? p.j0 : fitted.j0;                // A/cm^2
     var Er = eRev(T);                                        // V
-    var R = ohmicResistance(c, s, A, T);                     // ohms
+    var kappa = p.kappa != null ? p.kappa : conductivity(c, T); // S/m
+    var R = ohmicResistance(c, s, A, T, kappa);              // ohms
     var Acm2 = A / 100;                                      // electrode area, cm^2
 
     // Voltage the cell needs to pass current I. Both electrodes carry the same I
@@ -223,7 +242,7 @@
       activation: 2 * etaEach,          // V, both electrodes together
       ohmic: ohmic,                     // V
       R: R,                             // ohms
-      kappa: conductivity(c, T),        // S/m
+      kappa: kappa,                     // S/m
       j: I / Acm2,                      // A/cm^2
       rateMlS: rateMlS,                 // mL/s at 100% FE
       volMl: volMl,                     // mL in tS at 100% FE
@@ -328,7 +347,7 @@
     F: F, R_GAS: R_GAS, M_H2: M_H2, VM_ML: VM_ML, T_K: T_K, E_TN: E_TN, ALPHA: ALPHA, ROD_D_MM: ROD_D_MM,
     MARGINAL_FE: 0.90, // measured marginal Faradaic efficiency (slope 6.74 / 7.46 mL/A, Results section)
     defaults: defaults,
-    eRev: eRev, molarConductivity: molarConductivity, conductivity: conductivity,
+    eRev: eRev, molarConductivity: molarConductivity, conductivity: conductivity, kohConductivity: kohConductivity,
     lengthFromArea: lengthFromArea, ohmicResistance: ohmicResistance, overpotential: overpotential,
     solve: solve, faradayVolume: faradayVolume, fit: fit, linearOnset: linearOnset,
     tafelSlope: function () { return Math.LN10 * R_GAS * T_K / (ALPHA * F); }, // V/decade

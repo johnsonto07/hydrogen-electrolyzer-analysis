@@ -323,6 +323,43 @@ body.learn-open .learn-tab{opacity:0;pointer-events:none;transform:translate(10p
 .lvars dt{font-family:var(--mono);color:var(--lav)}
 .lvars dd{margin:0;color:var(--muted)}
 
+/* ---------- My setup / Improved setup ---------- */
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(15, 11, 22, .45);border:1px solid var(--line)}
+.seg button{
+  border:0;background:transparent;color:var(--muted);cursor:pointer;
+  padding:6px 13px;border-radius:999px;font-size:13.5px;font-weight:500;
+  transition:background .3s var(--ease), color .3s var(--ease);
+}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:rgba(122, 92, 158, .45);color:var(--ink)}
+body[data-mode="improved"] .readout dl,
+body[data-mode="improved"] .readout .setup,
+body[data-mode="improved"] .readout .readout-note{display:none}
+.cmp-badge{
+  display:inline-block;margin:0 0 8px;padding:3px 9px;border-radius:99px;
+  font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--lav-soft);background:rgba(122,92,158,.28);border:1px dashed rgba(185,163,214,.45);
+}
+.cmp-table{width:100%;border-collapse:collapse;font-size:13px}
+.cmp-table th,.cmp-table td{padding:4px 0;text-align:right;font-weight:400}
+.cmp-table thead th{font-size:11px;color:var(--faint);padding-bottom:2px}
+.cmp-table thead th:first-child{text-align:left}
+.cmp-table thead th:last-child{color:var(--lav)}
+.cmp-table tbody th{text-align:left;color:var(--muted);font-size:12.5px;padding-right:6px}
+.cmp-table td{font-family:var(--mono);font-weight:500;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:8px}
+.cmp-table td:last-child{color:var(--lav-soft)}
+.cmp-table td small{font-size:10.5px;color:var(--faint);margin-left:3px}
+.cmp-table .cmp-sub td{font-family:var(--ui);font-size:11px;color:var(--faint);padding-top:0}
+.cmp-note{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
+.cmp-note b{color:var(--ink);font-weight:500}
+.spark{margin:10px 0 2px;padding:8px 10px 6px;border-radius:12px;background:rgba(15, 11, 22, .4);border:1px solid var(--line)}
+.spark-head,.spark-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
+.spark-head b{font-family:var(--mono);font-weight:500;color:var(--lav-soft)}
+.spark svg{display:block;width:100%;height:46px;margin:4px 0 2px}
+.spark-line{fill:none;stroke:var(--lav);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.spark-area{fill:rgba(185,163,214,.12);stroke:none}
+.res-row.is-mine .res-fill{background:var(--muted)}
+
 /* ---------- 60 s trial ---------- */
 .btn .i-stop{display:none}
 .btn-stop{background:rgba(185,163,214,.14);color:var(--ink)}
@@ -595,6 +632,7 @@ body.learn-open .learn-tab{opacity:0;pointer-events:none;transform:translate(10p
   .icon-btn{width:34px;height:34px}
   .learn-tab{top:40%;padding:12px 5px 13px 6px}
   .learn-tab span{font-size:12px}
+  body:has(.readout.is-open) .learn-tab{opacity:0;pointer-events:none}
   .learn{top:calc(var(--nav-h) + 4px);right:0;bottom:0;width:100vw;border-radius:18px 18px 0 0;border-bottom:0}
   .learn-body{padding-bottom:max(28px, env(safe-area-inset-bottom))}
   .readout{
@@ -616,6 +654,12 @@ body.learn-open .learn-tab{opacity:0;pointer-events:none;transform:translate(10p
   .readout.is-open{max-height:calc(100vh - var(--nav-h) - 100px);overflow:auto}
   .readout-note{min-height:0;font-size:11px;margin-top:3px}
   .hint{display:none}
+  .controlbar .btn-label,.seg-long{display:none}
+  .controlbar .btn-ghost{padding:9px 11px}
+  .seg button{padding:6px 10px;font-size:13px}
+  .readout:not(.is-open) .cmp .extra{display:none}
+  .cmp-table{font-size:12px}
+  .cmp-badge{margin-bottom:4px}
   /* the readout steps aside during a trial; its cards sit where it was, so the tube tops stay in view */
   .trialcard{top:auto;bottom:calc(max(18px, env(safe-area-inset-bottom)) + 62px);padding:10px 14px 10px;transform:translate(-50%, 6px)}
   .trial-time{font-size:18px}

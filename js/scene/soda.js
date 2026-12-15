@@ -43,6 +43,7 @@ export function createSoda({ canvas, picker, bag, scene, ui, st, onBusy }) {
 
   function add() {
     if (State.locked()) { ui.toast('Settings stay fixed while a trial runs'); return false; }
+    if (State.get().mode === 'improved') { ui.toast('The improved setup uses 1 M KOH, not baking soda. Switch to “My setup” to add some.'); return false; }
     if (phase !== 'rest') { pending += 1; return true; }
     scene.attach(scoop);               // animate in world space
     from = { pos: scoop.position.clone(), quat: scoop.quaternion.clone() };
