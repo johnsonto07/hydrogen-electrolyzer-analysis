@@ -94,12 +94,53 @@
       <div class="popup-body" data-popup-body></div>
     </section>
 
+    <!-- 60 s trial: timer, labels beside the tubes, result card -->
+    <div class="trialcard card" data-trialcard hidden aria-live="polite">
+      <div class="trial-top">
+        <span class="rec" aria-hidden="true"></span>
+        <span class="trial-state" data-trial-state>Trial running</span>
+        <span class="trial-time"><span data-trial-t>00:00.0</span><small> / 01:00</small></span>
+      </div>
+      <div class="trial-bar"><span data-trial-bar></span></div>
+      <div class="trial-actions">
+        <span class="trial-op" data-trial-op></span>
+        <button type="button" class="chip-btn" data-trial-speed aria-pressed="false">Speed ×5</button>
+        <button type="button" class="chip-btn" data-trial-stop>Stop</button>
+      </div>
+    </div>
+    <div class="tube-labels" aria-hidden="true">
+      <span class="tlabel" data-tl="h2" hidden>H<sub>2</sub> <b>0.00</b> mL</span>
+      <span class="tlabel is-pred" data-tl="pred" hidden>predicted <b>0.00</b> mL</span>
+      <span class="tlabel is-o2" data-tl="o2" hidden>O<sub>2</sub> <b>0.00</b> mL</span>
+    </div>
+    <section class="resultcard card" data-result hidden role="dialog" aria-labelledby="result-title">
+      <p class="popup-kicker">Trial result</p>
+      <h2 id="result-title" data-result-title></h2>
+      <div class="res-rows" data-result-rows></div>
+      <p class="res-note" data-result-note></p>
+      <div class="res-actions">
+        <button type="button" class="btn btn-primary" data-result-again>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+          Run again
+        </button>
+        <button type="button" class="btn btn-ghost" data-result-close>Done</button>
+      </div>
+    </section>
+
+    <div class="toast" data-toast role="status" aria-live="polite"></div>
+    <p class="sr-only" data-say aria-live="polite"></p>
+
     <div class="controlbar card" data-controlbar>
       <button type="button" class="btn btn-ghost" data-reset-view>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
         Reset view
       </button>
       <span class="hint" data-hint>Turn a V knob to change the voltage · Click a part</span>
+      <button type="button" class="btn btn-primary" data-trial-run>
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+        <span data-trial-run-label>Run 60 s trial</span>
+      </button>
     </div>
   </main>
 

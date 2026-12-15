@@ -105,13 +105,20 @@ export function createStage(canvas) {
     controls.update();
   }
 
-  // pause auto-orbit while the visitor is moving the camera
-  let resumeTimer = 0;
-  controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
+  // Auto-orbit runs only when the visitor has left the camera alone for a while
+  // and nothing holds it (a camera fly, a running trial). Reduced motion: never.
+  let resumeTimer = 0, userIdle = true;
+  const holds = new Set();
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function syncOrbit() { controls.autoRotate = userIdle && holds.size === 0 && !reduceMotion.matches; }
+  function holdOrbit(key, on) { if (on) holds.add(key); else holds.delete(key); syncOrbit(); }
+  reduceMotion.addEventListener?.('change', syncOrbit);
+  controls.addEventListener('start', () => { userIdle = false; syncOrbit(); clearTimeout(resumeTimer); });
   controls.addEventListener('end', () => {
     clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { controls.autoRotate = true; }, RESUME_AFTER_MS);
+    resumeTimer = setTimeout(() => { userIdle = true; syncOrbit(); }, RESUME_AFTER_MS);
   });
+  syncOrbit();
   // keep panning near the table
   const panBox = new THREE.Box3(new THREE.Vector3(-22, 0, -18), new THREE.Vector3(24, 18, 18));
   controls.addEventListener('change', () => {
@@ -164,5 +171,5 @@ export function createStage(canvas) {
   }
   function setFrame(fn) { frame = fn; resize(); }
 
-  return { renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition, addReflector, isMobile };
+  return { renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition, addReflector, isMobile, holdOrbit, reduceMotion };
 }

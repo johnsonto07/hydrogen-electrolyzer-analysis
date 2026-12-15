@@ -2,7 +2,7 @@
 import { PARTS } from './content/parts.js';
 import { loadTrials } from './data.js';
 import * as State from './state.js';
-import { setTrials, operatingPoint, measuredAt, testedRange } from './physics.js';
+import { setTrials, opFromState, measuredAt, testedRange } from './physics.js';
 
 const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +11,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 /* ---------------- tabs ---------------- */
 // #experiment, #findings, or #findings/<section> for a part of the write-up
 let scene = null;
+let trial = null;
 let findingsMod = null;
 function showView(hash) {
   let [name, section] = hash.split('/');
@@ -48,7 +49,7 @@ function setR(k, t) { $$(`[data-r="${k}"]`).forEach((el) => { el.textContent = t
 function updateReadout() {
   if (!M.fitted.fitted) return;
   const V = State.get().V;
-  const r = operatingPoint(V);
+  const r = opFromState(State.get());
   const flowing = r.I > 1e-4;
   const [lo, hi] = testedRange();
   setR('V', fmt(r.V, 2));
@@ -172,6 +173,20 @@ const ui = {
     lastPart = id;
   },
   onKnobStep() {},   // soft click sound arrives with stage 6
+  // short message above the control bar
+  toast(text, ms = 2600) {
+    const el = $('[data-toast]');
+    el.textContent = text;
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-on'), ms);
+  },
+  // read out to screen readers only
+  say(text) {
+    const el = $('[data-say]');
+    el.textContent = '';
+    requestAnimationFrame(() => { el.textContent = text; });
+  },
   closePopup() {
     if (pop.hidden) return;
     pop.classList.remove('is-on');
@@ -180,6 +195,7 @@ const ui = {
   },
 };
 let lastPart = null; // the side panel (stage 6) scrolls to this part's topic
+let toastTimer = 0;
 $('[data-popup-close]').addEventListener('click', () => ui.closePopup());
 addEventListener('keydown', (e) => { if (e.key === 'Escape') ui.closePopup(); });
 
@@ -211,12 +227,27 @@ async function boot() {
 
   if (!webglOK()) {
     $('[data-fallback]').hidden = false;
+    $('[data-trial-run]').hidden = true;
     return;
   }
   const { createExperimentScene } = await import('./scene/index.js');
   scene = createExperimentScene($('[data-canvas]'), ui);
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
+
+  // 60 s trial
+  const { createTrial } = await import('./trial.js');
+  const hint = $('[data-hint]');
+  const idleHint = hint.textContent;
+  trial = createTrial({
+    scene, ui,
+    onPhase(p) {
+      hint.textContent = p === 'running' || p === 'refill' ? 'Gas collects at the top of each tube' : idleHint;
+      if (p === 'running' || p === 'refill') ui.closePopup();
+    },
+  });
+  State.onBlocked(() => ui.toast('Settings stay fixed while a trial runs'));
+  window.__trial = trial;
 
   window.__scene = scene; // handy for checking things from the console
   window.__state = State;

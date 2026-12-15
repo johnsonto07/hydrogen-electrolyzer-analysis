@@ -1,5 +1,7 @@
 // The experiment's settings, shared by the 3D scene and the page UI.
 // Anything that changes a setting calls set(); anything that shows it subscribes.
+// While a trial runs the settings are locked, like in the real runs: set() then
+// refuses changes and tells the `blocked` listeners, so the UI can say why.
 
 export const V_MAX = 6.5;   // my highest tested voltage; the knobs stop here
 export const V_MIN = 0;
@@ -10,10 +12,16 @@ const state = {
 };
 
 const listeners = new Set();
+const blockedListeners = new Set();
+let lockedBy = null;
 
 export function get() { return state; }
 
 export function set(patch, source = '') {
+  if (lockedBy && source !== lockedBy) {
+    blockedListeners.forEach((fn) => fn(patch, source, lockedBy));
+    return false;
+  }
   let changed = false;
   for (const k in patch) {
     let v = patch[k];
@@ -27,4 +35,12 @@ export function set(patch, source = '') {
 export function subscribe(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+// lock('trial') / lock(null). Only the locking source can change settings meanwhile.
+export function lock(by) { lockedBy = by || null; }
+export function locked() { return lockedBy; }
+export function onBlocked(fn) {
+  blockedListeners.add(fn);
+  return () => blockedListeners.delete(fn);
 }

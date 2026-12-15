@@ -11,7 +11,7 @@ import { createSupplyControls } from './supplyControls.js';
 import { createBubbles } from './bubbles.js';
 import { createLeadPulses } from './leadPulse.js';
 import * as State from '../state.js';
-import { operatingPoint } from '../physics.js';
+import { opFromState } from '../physics.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -80,11 +80,11 @@ export function createExperimentScene(canvas, ui) {
     electrodes: [cathode, anode], isMobile: st.isMobile, getLevelMl: () => State.get().levelMl,
   });
   const pulses = createLeadPulses(black, red);
-  let op = operatingPoint(State.get().V);
+  let op = opFromState(State.get());
   let Ivis = op.I;                          // eased current for the visuals (about 0.6 s)
   knobs.showReading(op.V, op.I);
   State.subscribe((s) => {
-    op = operatingPoint(s.V);
+    op = opFromState(s);
     knobs.showReading(op.V, op.I);
   });
   tickersAdd((dt) => {
@@ -117,26 +117,75 @@ export function createExperimentScene(canvas, ui) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
 
+  // --- camera moves (reset view, trial close-up) ---
+  let fly = null;
+  function flyTo(tgt, pos, seconds = 1.1) {
+    if (fly) tickers.delete(fly);
+    const from = { pos: camera.position.clone(), tgt: controls.target.clone() };
+    let t = 0;
+    st.holdOrbit('fly', true);
+    if (st.reduceMotion.matches) seconds = 0.001;
+    fly = (dt) => {
+      t = Math.min(1, t + dt / seconds);
+      const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      camera.position.lerpVectors(from.pos, pos, k);
+      controls.target.lerpVectors(from.tgt, tgt, k);
+      if (t >= 1) { tickers.delete(fly); fly = null; st.holdOrbit('fly', false); }
+    };
+    tickers.add(fly);
+  }
+
+  // --- trial visuals: gas in the tubes, the predicted line, label anchors ---
+  const cathP = cathode.userData.parts, anodeP = anode.userData.parts;
+  const T = GEO.tube;
+  const tmp = new THREE.Vector3();
+  function toScreen(obj, x, y) {
+    tmp.set(x, y, 0);
+    obj.localToWorld(tmp);
+    tmp.project(camera);
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height, front: tmp.z < 1 };
+  }
+  // screen points just left and right of a tube at a given gas reading (mL)
+  function tubeEdges(parts, ml) {
+    const y = parts.gasTopY(ml);
+    const a = toScreen(parts.tubeGroup, -T.rOut, y), b = toScreen(parts.tubeGroup, T.rOut, y);
+    return a.x < b.x ? { left: a, right: b } : { left: b, right: a };
+  }
+  const trialView = {
+    setGas(h2Ml, o2Ml) {
+      cathP.setGasMl(h2Ml);
+      anodeP.setGasMl(o2Ml);
+    },
+    showPredicted(ml) { cathP.showGhost(ml); },
+    edges: { h2: (ml) => tubeEdges(cathP, ml), o2: (ml) => tubeEdges(anodeP, ml) },
+    // a close view of the tops of both tubes, where the gas collects
+    focus() {
+      st.holdOrbit('trial', true);
+      scene.updateMatrixWorld(true);
+      const a = cathP.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU, 0));
+      const b = anodeP.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU, 0));
+      // portrait screens: less room for side labels, and the cards sit low, so aim lower
+      const tall = camera.aspect < 1;
+      const tgt = a.clone().add(b).multiplyScalar(0.5).add(v(0, tall ? -6 : -2.6, 0));
+      const halfW = Math.abs(b.x - a.x) / 2 + (tall ? 4.4 : 5.5), halfH = 6.2;
+      const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const dist = Math.max(controls.minDistance, Math.max(halfW / (tanH * camera.aspect), halfH / tanH));
+      const pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(dist, 1.3, 0)).add(tgt);
+      flyTo(tgt, pos, 1.3);
+    },
+    release() { st.holdOrbit('trial', false); },
+  };
+
   return {
     stage: st,
     picker,
     parts: { supply, beaker, cathode, anode, small, bag, leads: { black, red }, table },
     bubbles,
     pulses,
-    resetView() {
-      const from = { pos: camera.position.clone(), tgt: controls.target.clone() };
-      const to = { tgt: st.homeTarget(), pos: st.homePosition() };
-      let t = 0;
-      controls.autoRotate = false;
-      const tick = (dt) => {
-        t = Math.min(1, t + dt / 1.1);
-        const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-        camera.position.lerpVectors(from.pos, to.pos, k);
-        controls.target.lerpVectors(from.tgt, to.tgt, k);
-        if (t >= 1) { tickers.delete(tick); controls.autoRotate = true; }
-      };
-      tickers.add(tick);
-    },
+    trial: trialView,
+    flyTo,
+    resetView() { flyTo(st.homeTarget(), st.homePosition()); },
     addTicker: (f) => tickers.add(f),
     removeTicker: (f) => tickers.delete(f),
     pause() { running = false; renderer.setAnimationLoop(null); },

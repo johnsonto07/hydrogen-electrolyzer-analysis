@@ -10,12 +10,18 @@ let feTable = null; // [{ V, fe }] mean measured efficiency per tested voltage, 
 export function setTrials(trials) {
   const byV = new Map();
   for (const t of trials) {
-    const predicted = M.faradayVolume(t.I, 60);          // mL at 100% Faradaic efficiency
     if (!byV.has(t.V)) byV.set(t.V, []);
-    byV.get(t.V).push(t.H / predicted);
+    byV.get(t.V).push(t);
   }
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sd = (a) => { const m = mean(a); return a.length > 1 ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)) : 0; };
   feTable = [...byV.entries()]
-    .map(([V, list]) => ({ V, fe: list.reduce((a, b) => a + b, 0) / list.length, n: list.length }))
+    .map(([V, list]) => {
+      // efficiency of each run = measured H2 / Faraday's law at that run's current
+      const fes = list.map((t) => t.H / M.faradayVolume(t.I, 60));
+      const H = list.map((t) => t.H), I = list.map((t) => t.I);
+      return { V, fe: mean(fes), n: list.length, H: mean(H), Hsd: sd(H), I: mean(I) };
+    })
     .sort((a, b) => a.V - b.V);
 }
 
@@ -37,7 +43,8 @@ export function measuredFE(V) {
   return hi.fe;
 }
 
-// Measured mean at exactly this voltage, if I tested it (for the trial result card).
+// Measured means at exactly this voltage, if I tested it (for the trial result card):
+// { V, fe, n, H (mL), Hsd, I (A) }.
 export function measuredAt(V) {
   return feTable ? feTable.find((r) => Math.abs(r.V - V) < 1e-6) || null : null;
 }
@@ -54,4 +61,19 @@ export function operatingPoint(V, extra = {}) {
     vol60: M.faradayVolume(r.I, 60), // mL H2 in 60 s at 100% FE
     vol60Measured: M.faradayVolume(r.I, 60) * fe,
   };
+}
+
+// The two tested voltages on either side of V (for "interpolated between" notes).
+export function bracket(V) {
+  if (!feTable) return null;
+  for (let i = 0; i < feTable.length - 1; i++) {
+    if (V > feTable[i].V && V < feTable[i + 1].V) return [feTable[i].V, feTable[i + 1].V];
+  }
+  return null;
+}
+
+// The operating point for the current settings. Stage 5 adds the electrolyte
+// level, concentration and rod spacing here; for now only the voltage varies.
+export function opFromState(s) {
+  return operatingPoint(s.V);
 }

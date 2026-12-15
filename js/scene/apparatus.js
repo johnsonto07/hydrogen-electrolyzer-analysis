@@ -40,6 +40,20 @@ function shadows(obj, cast = true, receive = true) {
   return obj;
 }
 
+// short lavender dashes around a ring (the "predicted" line in the H2 tube)
+let dashTex = null;
+function dashTexture() {
+  if (dashTex) return dashTex;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 8;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(236, 228, 250, 1)';
+  for (let i = 0; i < 16; i++) g.fillRect(i * 16 + 3, 0, 9, 8);
+  dashTex = new THREE.CanvasTexture(c);
+  dashTex.colorSpace = THREE.SRGBColorSpace;
+  return dashTex;
+}
+
 /* ---------------------------------------------------------------- */
 export function buildTable({ reflect }) {
   const g = new THREE.Group();
@@ -344,6 +358,28 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
     liquidTop = top;
   }
   setGas(0);
+  // Gas volume as the graduations read it: V mL puts the meniscus on the V mark.
+  // The 0 mark sits 0.1 cm below the full level (the dome), so ease into it.
+  const zeroY = innerTop - 0.35;
+  const gasTopY = (ml) => zeroY - Math.max(0, ml) / mlPerCm;
+  function setGasMl(ml) {
+    ml = Math.max(0, ml);
+    setGas(ml / mlPerCm + 0.1 * Math.min(1, ml / 0.15));
+  }
+
+  // faint dashed ring: where the gas would reach at 100% Faradaic efficiency
+  const ghost = new THREE.Mesh(
+    new THREE.CylinderGeometry(T.rOut + 0.045, T.rOut + 0.045, 0.075, 48, 1, true),
+    new THREE.MeshBasicMaterial({ map: dashTexture(), transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide })
+  );
+  ghost.renderOrder = 9;
+  ghost.layers.set(DECAL_LAYER);
+  ghost.visible = false;
+  tubeGroup.add(ghost);
+  function showGhost(ml) {
+    ghost.visible = ml != null;
+    if (ml != null) ghost.position.y = gasTopY(ml);
+  }
   frame.add(tubeGroup);
 
   // alligator clip on the rod's bottom end, body pointing toward where its lead comes in
@@ -369,7 +405,7 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   clip.add(tail);
 
   frame.userData.parts = {
-    rod, tubeGroup, clip, tail, dir, setGas, mlPerCm, side,
+    rod, tubeGroup, clip, tail, dir, setGas, setGasMl, gasTopY, showGhost, mlPerCm, side,
     liquidTop: () => liquidTop,  // where rising bubbles reach the trapped gas, along the tube
   };
   return frame;
