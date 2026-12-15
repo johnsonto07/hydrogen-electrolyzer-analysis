@@ -109,4 +109,42 @@ export const PARTS = {
       <p class="spec"><b>My spec:</b> the concentration wasn't recorded; the model fits about 0.15 mol/L as an effective value.</p>`,
     learn: 'electrolyte',
   },
+  knob_vCoarse: {
+    name: 'V-COARSE knob',
+    line: 'Drag or scroll to change the voltage in big 0.5 V steps.',
+    kicker: 'Control',
+    body: `
+      <p>Turns the voltage up or down in big steps. Drag it (up or right raises the voltage) or scroll over it with a mouse wheel. The display and the readout update as you go.</p>
+      <h3>What to watch</h3>
+      <p>Below about 3.1 V almost nothing happens: the voltage is used up getting the reaction started. Above that, bubbles appear and speed up as the current rises.</p>
+      <p class="spec"><b>Range here:</b> 0 to 6.5 V, my highest tested voltage. My trials covered 4.0 to 6.5 V.</p>`,
+    learn: 'onset',
+  },
+  knob_vFine: {
+    name: 'V-FINE knob',
+    line: 'Drag or scroll for small 0.05 V steps.',
+    kicker: 'Control',
+    body: `
+      <p>The same voltage as the coarse knob, in small steps, for landing on an exact value. Drag it or scroll over it.</p>
+      <p class="spec"><b>Step:</b> 0.05 V, for landing on a value like 5.50 V.</p>`,
+    learn: 'onset',
+  },
+  knob_aCoarse: {
+    name: 'A-COARSE knob',
+    line: 'Current limit. Left turned up, so the supply holds the voltage steady.',
+    kicker: 'Control',
+    body: `
+      <p>Sets the most current the supply will allow. As long as the limit is above what the cell draws (about 0.2 A at 6.5 V), the supply stays in constant-voltage mode (the C.V light) and holds the voltage you set.</p>
+      <p class="spec">This knob isn't used on this page.</p>`,
+    learn: 'faraday',
+  },
+  knob_aFine: {
+    name: 'A-FINE knob',
+    line: 'Fine current limit. Not needed in voltage mode.',
+    kicker: 'Control',
+    body: `
+      <p>Fine adjustment for the current limit. With the limit above what the cell draws, the supply runs in constant-voltage mode and this knob doesn't change the experiment.</p>
+      <p class="spec">This knob isn't used on this page.</p>`,
+    learn: 'faraday',
+  },
 };

@@ -7,6 +7,11 @@ import {
   buildLead, buildSmallBeaker, buildBag,
 } from './apparatus.js';
 import { createPicker } from './picking.js';
+import { createSupplyControls } from './supplyControls.js';
+import { createBubbles } from './bubbles.js';
+import { createLeadPulses } from './leadPulse.js';
+import * as State from '../state.js';
+import { operatingPoint } from '../physics.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -63,12 +68,34 @@ export function createExperimentScene(canvas, ui) {
   ], COLORS.wireRed);
   scene.add(black, red);
 
+  const tickers = new Set();
+  const tickersAdd = (f) => tickers.add(f);
+
   // --- picking: hover outline + tooltip, click popup ---
   const picker = createPicker({ canvas, camera, scene, outline: st.outline, ui, controls });
 
+  // --- voltage knobs, display, bubbles, wire glow: all driven by the model current ---
+  const knobs = createSupplyControls({ canvas, controls, picker, supply, ui, onStep: ui.onKnobStep });
+  const bubbles = createBubbles({
+    electrodes: [cathode, anode], isMobile: st.isMobile, getLevelMl: () => State.get().levelMl,
+  });
+  const pulses = createLeadPulses(black, red);
+  let op = operatingPoint(State.get().V);
+  let Ivis = op.I;                          // eased current for the visuals (about 0.6 s)
+  knobs.showReading(op.V, op.I);
+  State.subscribe((s) => {
+    op = operatingPoint(s.V);
+    knobs.showReading(op.V, op.I);
+  });
+  tickersAdd((dt) => {
+    Ivis += (op.I - Ivis) * (1 - Math.exp(-dt / 0.6));
+    knobs.update(dt);
+    bubbles.update(dt, Ivis, op.V);
+    pulses.update(dt, Ivis);
+  });
+
   // --- loop ---
   const timer = new THREE.Timer();
-  const tickers = new Set();
   let running = true;
   function frame() {
     if (!running) return;
@@ -94,11 +121,11 @@ export function createExperimentScene(canvas, ui) {
     stage: st,
     picker,
     parts: { supply, beaker, cathode, anode, small, bag, leads: { black, red }, table },
+    bubbles,
+    pulses,
     resetView() {
       const from = { pos: camera.position.clone(), tgt: controls.target.clone() };
-      const d = st.homeDistance();
-      const to = { tgt: v(2, 7.2, 0) };
-      to.pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(d, 1.12, 0)).add(to.tgt);
+      const to = { tgt: st.homeTarget(), pos: st.homePosition() };
       let t = 0;
       controls.autoRotate = false;
       const tick = (dt) => {

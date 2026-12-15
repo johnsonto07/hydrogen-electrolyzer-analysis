@@ -174,6 +174,17 @@ export function buildSupply() {
     holder.position.set(k.x, k.y + yOff, zF);
     holder.add(knob);
     holder.userData.knob = k.id;
+    holder.userData.part = `knob_${k.id}`;   // each knob is its own pickable part
+    // an invisible, larger disc so the knob is easy to grab with a finger
+    const hit = new THREE.Mesh(
+      new THREE.CylinderGeometry(k.r * 1.45, k.r * 1.45, 1.6, 24),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+    );
+    hit.rotation.x = Math.PI / 2;
+    hit.position.z = 0.8;
+    hit.userData.noOutline = true;
+    hit.castShadow = false;
+    holder.add(hit);
     g.add(holder);
     knobs[k.id] = holder;
   }
@@ -201,6 +212,7 @@ export function buildSupply() {
 
   shadows(g);
   face.castShadow = false;
+  Object.values(knobs).forEach((h) => h.traverse((m) => { if (m.userData.noOutline) m.castShadow = false; }));
   g.userData.parts = { display, knobs, posts, W, H, D };
   return g;
 }
@@ -323,11 +335,13 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   colTop.renderOrder = 5;
   tubeGroup.add(column, colTop);
   const colBottom = T.mouthU + 0.05, colFull = innerTop - 0.25;
+  let liquidTop = colFull;
   function setGas(cm) {          // gas column length at the top, cm along the tube
     const top = Math.max(colBottom + 0.1, colFull - cm);
     column.position.y = colBottom;
     column.scale.y = top - colBottom;
     colTop.position.y = top;
+    liquidTop = top;
   }
   setGas(0);
   frame.add(tubeGroup);
@@ -354,7 +368,10 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   tail.position.set(2.75, 0, 0);
   clip.add(tail);
 
-  frame.userData.parts = { rod, tubeGroup, clip, tail, dir, setGas, mlPerCm };
+  frame.userData.parts = {
+    rod, tubeGroup, clip, tail, dir, setGas, mlPerCm, side,
+    liquidTop: () => liquidTop,  // where rising bubbles reach the trapped gas, along the tube
+  };
   return frame;
 }
 

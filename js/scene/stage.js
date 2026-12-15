@@ -82,19 +82,26 @@ export function createStage(canvas) {
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / ORBIT_SECONDS; // OrbitControls: speed 1 = one turn per 60 s
 
-  const home = { target: new THREE.Vector3(2, 7.2, 0), polar: 1.12, azimuth: 0 };
+  // Home view. Landscape frames the whole table; portrait (phones) frames the
+  // supply and the main beaker so the voltage knobs are on screen.
+  const home = { polar: 1.12, azimuth: 0 };
+  function homeTarget() {
+    return camera.aspect >= 1 ? new THREE.Vector3(2, 7.2, 0) : new THREE.Vector3(-5.5, 7.6, 0);
+  }
   function homeDistance() {
     const aspect = camera.aspect;
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const halfW = aspect >= 1 ? 25 : 12.5;
+    const halfW = aspect >= 1 ? 25 : 15;
     const halfH = 14;
     return Math.min(140, Math.max(halfW / (tanH * aspect), halfH / tanH) * 1.12);
   }
+  function homePosition() {
+    const s = new THREE.Spherical(homeDistance(), home.polar, home.azimuth);
+    return new THREE.Vector3().setFromSpherical(s).add(homeTarget());
+  }
   function placeHome() {
-    const d = homeDistance();
-    const s = new THREE.Spherical(d, home.polar, home.azimuth);
-    camera.position.setFromSpherical(s).add(home.target);
-    controls.target.copy(home.target);
+    camera.position.copy(homePosition());
+    controls.target.copy(homeTarget());
     controls.update();
   }
 
@@ -157,5 +164,5 @@ export function createStage(canvas) {
   }
   function setFrame(fn) { frame = fn; resize(); }
 
-  return { renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, addReflector, isMobile };
+  return { renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition, addReflector, isMobile };
 }

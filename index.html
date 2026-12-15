@@ -47,16 +47,32 @@
       </div>
     </div>
 
-    <aside class="readout card" aria-live="polite" data-readout>
-      <div class="readout-head"><span class="dot" aria-hidden="true"></span>Live readout</div>
+    <aside class="readout card" data-readout aria-label="Live readout from the model">
+      <div class="readout-head"><span class="dot" aria-hidden="true"></span>Live readout
+        <button type="button" class="readout-more" data-readout-more aria-expanded="false">More</button></div>
       <dl>
-        <div><dt>Voltage</dt><dd><span data-r="V">5.50</span><small>V</small></dd></div>
-        <div><dt>Current</dt><dd><span data-r="I">–</span><small>A</small></dd></div>
-        <div><dt>H<sub>2</sub> rate</dt><dd><span data-r="rate">–</span><small>mL/min</small></dd></div>
-        <div><dt>H<sub>2</sub> in 60 s</dt><dd><span data-r="vol">–</span><small>mL</small></dd></div>
-        <div><dt>Voltage eff.</dt><dd><span data-r="veff">–</span><small>%</small></dd></div>
-        <div><dt>Energy / kg H<sub>2</sub></dt><dd><span data-r="energy">–</span><small>kWh</small></dd></div>
+        <div class="row"><dt>Voltage</dt><dd><span data-r="V">5.50</span><small>V</small></dd></div>
+        <div class="row"><dt>Current</dt><dd><span data-r="I">–</span><small>A</small></dd></div>
+        <div class="row"><dt>H<sub>2</sub> rate</dt><dd><span data-r="rate">–</span><small>mL/min</small></dd></div>
+        <div class="grp" aria-hidden="true">H<sub>2</sub> in 60 s</div>
+        <div class="row sub extra"><dt><span class="pre">H<sub>2</sub> in 60 s, </span>ideal (100%)</dt><dd><span data-r="vol100">–</span><small>mL</small></dd></div>
+        <div class="row sub"><dt><span class="pre">H<sub>2</sub> in 60 s, </span><span data-r="feLabel">measured</span> <span data-r="fe">–</span>%</dt><dd><span data-r="volFE">–</span><small>mL</small></dd></div>
+        <div class="row extra"><dt>Voltage efficiency</dt><dd><span data-r="veff">–</span><small>%</small></dd></div>
+        <div class="grp" aria-hidden="true">Energy per kg H<sub>2</sub></div>
+        <div class="row sub extra"><dt><span class="pre">Energy/kg, </span>ideal (100%)</dt><dd><span data-r="e100">–</span><small>kWh</small></dd></div>
+        <div class="row sub extra"><dt><span class="pre">Energy/kg, </span>at 90% eff.</dt><dd><span data-r="e90">–</span><small>kWh</small></dd></div>
       </dl>
+      <div class="vscale" data-vscale role="slider" tabindex="0" aria-label="Supply voltage"
+           aria-valuemin="0" aria-valuemax="6.5" aria-valuenow="5.5" aria-valuetext="5.50 volts">
+        <div class="vscale-top"><span>Voltage</span><span class="vscale-tested-label">tested 4.0–6.5 V</span></div>
+        <div class="vscale-track">
+          <span class="vscale-tested"></span>
+          <span class="vscale-onset"></span>
+          <span class="vscale-thumb"></span>
+        </div>
+        <div class="vscale-bottom"><span>0</span><span class="vscale-onset-label">3.1 onset</span><span>6.5</span></div>
+      </div>
+      <p class="readout-note" data-r="note"></p>
     </aside>
 
     <div class="tooltip" role="tooltip" data-tooltip hidden>
@@ -78,7 +94,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
         Reset view
       </button>
-      <span class="hint" data-hint>Drag to orbit · Click a part</span>
+      <span class="hint" data-hint>Turn a V knob to change the voltage · Click a part</span>
     </div>
   </main>
 

@@ -1,6 +1,8 @@
 // Page entry: tabs, data + model fit, live readout, tooltip/popup UI, 3D scene.
 import { PARTS } from './content/parts.js';
 import { loadTrials } from './data.js';
+import * as State from './state.js';
+import { setTrials, operatingPoint, measuredAt, testedRange } from './physics.js';
 
 const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
@@ -22,19 +24,77 @@ addEventListener('hashchange', () => showView(location.hash.slice(1)));
 showView(location.hash.slice(1));
 
 /* ---------------- readout ---------------- */
-const state = { V: M.defaults.V };
+const ONSET_V = 3.1;   // apparent onset from the linear fit of current vs voltage
 function fmt(x, d) { return Number.isFinite(x) ? x.toFixed(d) : '–'; }
+function setR(k, t) { $$(`[data-r="${k}"]`).forEach((el) => { el.textContent = t; }); }
 function updateReadout() {
   if (!M.fitted.fitted) return;
-  const r = M.solve({ V: state.V });
-  const set = (k, t) => { const el = $(`[data-r="${k}"]`); if (el) el.textContent = t; };
-  set('V', fmt(r.V, 2));
-  set('I', fmt(r.I, 3));
-  set('rate', fmt(r.rateMlS * 60, 2));
-  set('vol', `${fmt(r.volMl, 2)} · ${fmt(r.volMl * M.MARGINAL_FE, 2)}`);
-  set('veff', fmt(r.voltEff * 100, 1));
-  set('energy', `${fmt(r.kWhPerKg, 0)} · ${fmt(r.kWhPerKg / M.MARGINAL_FE, 0)}`);
+  const V = State.get().V;
+  const r = operatingPoint(V);
+  const flowing = r.I > 1e-4;
+  const [lo, hi] = testedRange();
+  setR('V', fmt(r.V, 2));
+  setR('I', fmt(r.I, 3));
+  setR('rate', fmt(r.ratePerMin, 2));
+  setR('vol100', fmt(r.vol60, 2));
+  setR('volFE', fmt(r.vol60Measured, 2));
+  setR('fe', fmt(r.fe * 100, 1));
+  const tested = measuredAt(V);
+  setR('feLabel', tested ? 'measured' : V >= lo && V <= hi ? 'interpolated' : 'assumed');
+  setR('veff', flowing ? fmt(r.voltEff * 100, 1) : '–');
+  setR('e100', flowing ? fmt(r.kWhPerKg, 0) : '–');
+  setR('e90', flowing ? fmt(r.kWhPerKg / M.MARGINAL_FE, 0) : '–');
+
+  let note;
+  if (V < 3.0) note = `Below the ~${ONSET_V} V onset: almost no current, so no bubbles.`;
+  else if (V < lo) note = 'Above onset but below my tested range: the model’s estimate.';
+  else if (tested) note = `I tested ${fmt(V, 1)} V: ${tested.n} trials, mean efficiency ${fmt(tested.fe * 100, 1)}%.`;
+  else note = `Between my tested voltages (${fmt(lo, 1)}–${fmt(hi, 1)} V, every 0.5 V).`;
+  setR('note', note);
+
+  const sl = $('[data-vscale]');
+  sl.style.setProperty('--v', String(V / State.V_MAX));
+  sl.setAttribute('aria-valuenow', fmt(V, 2));
+  sl.setAttribute('aria-valuetext', `${fmt(V, 2)} volts, ${fmt(r.I, 3)} amps`);
   return r;
+}
+
+// The small scale in the readout: shows where you are against the tested range.
+// It is also a keyboard and touch way to set the voltage.
+function initScale() {
+  const sl = $('[data-vscale]');
+  const [lo, hi] = testedRange();
+  sl.style.setProperty('--lo', String(lo / State.V_MAX));
+  sl.style.setProperty('--hi', String(hi / State.V_MAX));
+  sl.style.setProperty('--onset', String(ONSET_V / State.V_MAX));
+  $('.vscale-tested-label', sl).textContent = `tested ${fmt(lo, 1)}–${fmt(hi, 1)} V`;
+  sl.addEventListener('keydown', (e) => {
+    const V = State.get().V;
+    const by = { ArrowRight: 0.05, ArrowUp: 0.05, ArrowLeft: -0.05, ArrowDown: -0.05, PageUp: 0.5, PageDown: -0.5 }[e.key];
+    let next = null;
+    if (by != null) next = V + by;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = State.V_MAX;
+    if (next == null) return;
+    e.preventDefault();
+    State.set({ V: next }, 'scale');
+  });
+  const track = $('.vscale-track', sl);
+  let dragId = null;
+  const fromX = (x) => {
+    const b = track.getBoundingClientRect();
+    const v = ((x - b.left) / b.width) * State.V_MAX;
+    State.set({ V: Math.round(v / 0.05) * 0.05 }, 'scale');
+  };
+  sl.addEventListener('pointerdown', (e) => {
+    dragId = e.pointerId;
+    sl.setPointerCapture(e.pointerId);
+    fromX(e.clientX);
+  });
+  sl.addEventListener('pointermove', (e) => { if (e.pointerId === dragId) fromX(e.clientX); });
+  const end = (e) => { if (e.pointerId === dragId) dragId = null; };
+  sl.addEventListener('pointerup', end);
+  sl.addEventListener('pointercancel', end);
 }
 
 /* ---------------- tooltip + popup ---------------- */
@@ -51,9 +111,11 @@ const ui = {
   },
   showTooltip(id, x, y) {
     const p = PARTS[id];
-    if (!p) return;
-    $('[data-tt-name]', tt).textContent = p.name;
-    $('[data-tt-line]', tt).textContent = p.line;
+    if (p) ui.showTip(p.name, p.line, x, y);
+  },
+  showTip(name, line, x, y) {
+    $('[data-tt-name]', tt).textContent = name;
+    $('[data-tt-line]', tt).textContent = line;
     tt.hidden = false;
     const w = tt.offsetWidth, h = tt.offsetHeight;
     let left = x + 16, top = y + 18;
@@ -91,6 +153,7 @@ const ui = {
     requestAnimationFrame(() => pop.classList.add('is-on'));
     lastPart = id;
   },
+  onKnobStep() {},   // soft click sound arrives with stage 6
   closePopup() {
     if (pop.hidden) return;
     pop.classList.remove('is-on');
@@ -114,10 +177,19 @@ async function boot() {
   try {
     const trials = await loadTrials();
     M.fit(trials);
+    setTrials(trials);
   } catch (err) {
     console.warn('Data did not load; using model defaults.', err);
   }
+  initScale();
+  const more = $('[data-readout-more]');
+  more.addEventListener('click', () => {
+    const open = $('[data-readout]').classList.toggle('is-open');
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? 'Less' : 'More';
+  });
   updateReadout();
+  State.subscribe(updateReadout);
 
   if (!webglOK()) {
     $('[data-fallback]').hidden = false;
@@ -128,11 +200,8 @@ async function boot() {
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
 
-  // show the supply display at the current operating point
-  const r = M.fitted.fitted ? M.solve({ V: state.V }) : null;
-  if (r) scene.parts.supply.userData.parts.display.draw([pad(r.V, 2, 5), fmt(r.I, 3), fmt(r.V * r.I, 3)]);
   window.__scene = scene; // handy for checking things from the console
+  window.__state = State;
 }
-function pad(x, d, len) { return x.toFixed(d).padStart(len, '0'); }
 
 boot();

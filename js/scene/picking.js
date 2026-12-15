@@ -24,6 +24,7 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
   let hovered = null;      // part id under the pointer
   let selected = null;     // part id whose popup is open
   let dragging = false;
+  let held = null;         // part id being manipulated (a knob mid-drag)
   let strength = 0;
 
   function partAt(x, y) {
@@ -48,17 +49,23 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
   const outlineMeshes = new Map();
   for (const [id, objs] of roots) {
     const list = [];
-    objs.forEach((o) => o.traverse((m) => { if (m.isMesh && !m.userData.noPick) list.push(m); }));
+    objs.forEach((o) => o.traverse((m) => { if (m.isMesh && !m.userData.noPick && !m.userData.noOutline) list.push(m); }));
     outlineMeshes.set(id, list);
   }
   function setOutline(id) {
     outline.selectedObjects = id ? outlineMeshes.get(id) || [] : [];
   }
 
-  canvas.addEventListener('pointermove', (e) => {
-    pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.dirty = true; pointer.type = e.pointerType;
-  });
+  // Track the pointer on the whole window: "inside" means the canvas itself is
+  // under it (not a card or the control bar on top). Boundary events alone can
+  // be skipped right after a pointer capture ends (e.g. after turning a knob).
+  addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.type = e.pointerType;
+    pointer.inside = e.target === canvas;
+    pointer.dirty = true;
+  }, { passive: true });
   canvas.addEventListener('pointerleave', () => { pointer.inside = false; pointer.dirty = true; });
+  document.addEventListener('pointerleave', () => { pointer.inside = false; pointer.dirty = true; });
   controls.addEventListener('start', () => { dragging = true; });
   controls.addEventListener('end', () => { dragging = false; pointer.dirty = true; });
 
@@ -83,20 +90,23 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
 
   return {
     update(dt) {
-      if (pointer.dirty && pointer.type === 'mouse') {
+      if (held) {
+        pointer.dirty = false;
+      } else if (pointer.dirty && pointer.type === 'mouse') {
         pointer.dirty = false;
         const id = pointer.inside && !dragging ? partAt(pointer.x, pointer.y) : null;
         if (id !== hovered) {
           hovered = id;
           canvas.classList.toggle('is-pointing', !!id);
+          canvas.classList.toggle('is-grab', id === 'knob_vCoarse' || id === 'knob_vFine');
           if (!selected && id) setOutline(id);
         }
         if (id && !selected) ui.showTooltip(id, pointer.x, pointer.y); else ui.hideTooltip();
       }
       // ease the outline in and out
-      const target = hovered || selected ? 3.2 : 0;
+      const target = hovered || selected || held ? 3.2 : 0;
       strength += (target - strength) * Math.min(1, dt * 10);
-      if (!hovered && !selected && strength < 0.05) { strength = 0; setOutline(null); }
+      if (!hovered && !selected && !held && strength < 0.05) { strength = 0; setOutline(null); }
       outline.edgeStrength = strength;
       outline.enabled = strength > 0.01;
     },
@@ -104,6 +114,15 @@ export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
       selected = null;
       if (hovered) setOutline(hovered);
     },
+    // while a knob is being turned: keep its outline, pause hover tooltips
+    hold(id) {
+      held = id;
+      canvas.classList.toggle('is-turning', !!id);
+      if (id) { setOutline(id); ui.closePopup(); }
+      else { pointer.dirty = true; hovered = null; }
+    },
+    select(id) { selected = id; setOutline(id); },
+    partAt,
     roots,
   };
 }
