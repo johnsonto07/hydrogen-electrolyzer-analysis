@@ -1,0 +1,112 @@
+// Text for hover tooltips and click popups. Plain, friendly language;
+// deeper theory lives in the "Learn more" side panel (learn: topic id).
+
+export const PARTS = {
+  supply: {
+    name: 'DC power supply',
+    line: 'Pushes current through the water at the voltage you set.',
+    kicker: 'Power',
+    body: `
+      <p>This box turns wall power into a steady DC voltage. The red display shows three things: the voltage you set (V), the current flowing through the cell (A), and the power (W = V × A).</p>
+      <h3>Role in the reaction</h3>
+      <p>Electrons leave the black (−) post, split water at one rod, and come back through the red (+) post from the other rod. More voltage pushes more current, and every 2 electrons make one H<sub>2</sub> molecule.</p>
+      <p class="spec"><b>My spec:</b> benchtop supply, 0–30 V and 0–10 A, run in constant-voltage mode (the C.V light). Fine and coarse knobs set the voltage. I tested 4.0 to 6.5 V in 0.5 V steps.</p>`,
+    learn: 'faraday',
+  },
+  beaker: {
+    name: '1000 mL beaker',
+    line: 'Holds 500 mL of baking soda solution, the electrolyte.',
+    kicker: 'Cell',
+    body: `
+      <p>A plain glass beaker holds everything. Both rods sit in the same liquid, so this is an "undivided" cell: there's no wall between the two sides.</p>
+      <h3>Role in the reaction</h3>
+      <p>The liquid is water with baking soda (NaHCO<sub>3</sub>) dissolved in it. Pure water barely conducts electricity, so almost no current flows. The dissolved ions carry charge between the rods and let the reaction run.</p>
+      <p class="spec"><b>My spec:</b> 1000 mL glass beaker, 500 mL of NaHCO<sub>3</sub> solution. I didn't record the exact concentration, so the model fits an effective value from my current readings.</p>`,
+    learn: 'electrolyte',
+  },
+  cathode: {
+    name: 'Graphite rod · cathode (−)',
+    line: 'Hydrogen bubbles form here.',
+    kicker: 'Electrode',
+    body: `
+      <p>A rod of graphite (the same stuff as pencil lead) connected to the negative post. It conducts electricity and doesn't dissolve in the solution.</p>
+      <h3>Role in the reaction</h3>
+      <p>Electrons arrive here and split water: 2H<sub>2</sub>O + 2e<sup>−</sup> → H<sub>2</sub> + 2OH<sup>−</sup>. That's the hydrogen I measured.</p>
+      <p class="spec"><b>My spec:</b> 6 mm graphite rod, about 50 mm under the liquid, about 38 mm (1.5 in) from the other rod, centre to centre.</p>
+      <p class="note">I set the spacing by hand each run, and it moved a little. That caused a 5–16% spread in current between repeat trials at the same voltage.</p>`,
+    learn: 'reactions',
+  },
+  anode: {
+    name: 'Graphite rod · anode (+)',
+    line: 'Oxygen bubbles form here, half as many as hydrogen.',
+    kicker: 'Electrode',
+    body: `
+      <p>The second graphite rod, connected to the positive post.</p>
+      <h3>Role in the reaction</h3>
+      <p>Electrons are pulled out of water here: 2H<sub>2</sub>O → O<sub>2</sub> + 4H<sup>+</sup> + 4e<sup>−</sup>. Each O<sub>2</sub> takes 4 electrons and each H<sub>2</sub> takes 2, so you get half as much oxygen as hydrogen.</p>
+      <p class="spec"><b>My spec:</b> 6 mm graphite rod, same as the cathode.</p>
+      <p class="note">Hand-set spacing between the two rods changed from run to run, which spread the current by 5–16% between repeats.</p>`,
+    learn: 'reactions',
+  },
+  tubeH2: {
+    name: 'Collection tube · H₂',
+    line: 'Catches the hydrogen so you can read its volume.',
+    kicker: 'Measurement',
+    body: `
+      <p>A clear tube with markings, filled with solution and turned upside down over the cathode. Its mouth sits near the bottom of the beaker.</p>
+      <h3>How the reading works</h3>
+      <p>Hydrogen bubbles rise into the tube and collect at the closed top. The gas pushes the liquid down, so the gap at the top is the gas volume. This is called water displacement. I read the volume after each 60 s run.</p>
+      <p class="spec"><b>My spec:</b> graduated tube, read by eye. Most runs collected under 1 mL, so a small reading error is a big percentage.</p>`,
+    learn: 'faraday',
+  },
+  tubeO2: {
+    name: 'Collection tube · O₂',
+    line: 'Catches the oxygen from the anode.',
+    kicker: 'Measurement',
+    body: `
+      <p>The same kind of upside-down tube, this one over the anode. It fills with oxygen at about half the rate of the hydrogen tube.</p>
+      <h3>How the reading works</h3>
+      <p>Gas collects at the top and pushes the liquid down. The marks tell you how much gas is there. I measured the hydrogen side for my data.</p>`,
+    learn: 'faraday',
+  },
+  clips: {
+    name: 'Alligator clips',
+    line: 'Connect the wires to the bottom of each rod.',
+    kicker: 'Wiring',
+    body: `
+      <p>Spring clips with metal jaws that grip the rods. In my setup they sat under the liquid, clamped to the bottom end of each rod.</p>
+      <h3>Why they matter</h3>
+      <p>Because the metal jaws were submerged, current could also flow through the clips themselves, not only the graphite. That's a stray current path the simple model doesn't include.</p>
+      <p class="note">This is one reason the model uses a fitted "effective" concentration: the fit soaks up extra current paths like this one, so the number isn't exactly what I mixed.</p>`,
+    learn: 'faradaic',
+  },
+  leads: {
+    name: 'Test leads',
+    line: 'Red from the + post, black from the − post.',
+    kicker: 'Wiring',
+    body: `
+      <p>Insulated wires that carry current from the power supply to the clips. Red goes from the + post to the anode, black from the − post to the cathode.</p>
+      <p class="spec"><b>My spec:</b> standard banana-plug test leads running over the beaker rim and down into the solution.</p>`,
+    learn: 'faraday',
+  },
+  waterBeaker: {
+    name: 'Water beaker',
+    line: 'Extra water for topping up the cell.',
+    kicker: 'Supplies',
+    body: `
+      <p>A small beaker of plain water. Adding it raises the liquid level, which puts more of each rod underwater (more current), but also dilutes the baking soda (less conductive).</p>
+      <p class="spec">Pouring comes in a later stage of this site.</p>`,
+    learn: 'electrolyte',
+  },
+  bag: {
+    name: 'Baking soda',
+    line: 'Sodium bicarbonate, NaHCO₃: the electrolyte.',
+    kicker: 'Supplies',
+    body: `
+      <p>Ordinary baking soda. Dissolved in water, it splits into Na<sup>+</sup> and HCO<sub>3</sub><sup>−</sup> ions, which carry charge between the rods.</p>
+      <h3>Why it's needed</h3>
+      <p>My first runs used plain water and made almost no gas. Water has very few ions, so most of the voltage was lost pushing current through it. Adding baking soda fixed that.</p>
+      <p class="spec"><b>My spec:</b> the concentration wasn't recorded; the model fits about 0.15 mol/L as an effective value.</p>`,
+    learn: 'electrolyte',
+  },
+};

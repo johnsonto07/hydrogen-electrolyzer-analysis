@@ -1,367 +1,98 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Faradaic Efficiency of Water Electrolysis | Johnson To</title>
-  <meta name="description" content="Constant-voltage water electrolysis with graphite electrodes in aqueous NaHCO3: 18 trials from 4.0 to 6.5 V, H2 measured by water displacement and compared with Faraday's law. Peak Faradaic efficiency 87.7% at 5.5 V.">
-  <meta property="og:title" content="Faradaic efficiency of water electrolysis">
-  <meta property="og:description" content="18 timed trials from 4.0 to 6.5 V. Peak Faradaic efficiency 88% at 5.5 V. Personal project by Johnson To, UC Berkeley chemical engineering.">
-  <meta property="og:image" content="https://hydrogen.johnsonto.com/assets/photos/setup.jpg">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f6e83'/%3E%3Ctext x='30' y='42' font-family='Arial,sans-serif' font-size='28' font-weight='700' text-anchor='middle' fill='white'%3EH%3C/text%3E%3Ctext x='44' y='48' font-family='Arial,sans-serif' font-size='16' font-weight='700' text-anchor='middle' fill='white'%3E2%3C/text%3E%3C/svg%3E">
-  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-  <link rel="preload" href="fonts/archivo-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Splitting water with electricity · H₂ Electrolysis</title>
+  <meta name="description" content="An interactive 3D model of a benchtop water electrolysis cell. Graphite electrodes in baking soda solution, 18 timed trials from 4.0 to 6.5 V, peak Faradaic efficiency 87.7 ± 0.6% at 5.5 V.">
+  <meta name="theme-color" content="#0f0b16">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232a2038'/%3E%3Cpath d='M36 8 18 36h12l-4 20 20-30H34z' fill='%23b9a3d6'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/rubik-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/rubik-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <div class="wrap top-row">
-      <a class="brand" href="https://johnsonto.com/">Johnson To</a>
-      <nav class="nav" aria-label="Sections">
-        <a href="#setup">Methods</a>
-        <a href="#theory">Theory</a>
-        <a href="#results">Results</a>
-        <a href="#model">Model</a>
-        <a href="#error">Error</a>
-        <a href="#data">Data</a>
-      </nav>
-      <button class="theme" type="button" data-theme-toggle aria-label="Switch to dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg></button>
+<body data-view="experiment">
+
+  <header class="topnav">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h5.5L9 21.5l9-11.5h-5.6z"/></svg>
+      </span>
+      <span class="brand-name">H<sub>2</sub> Electrolysis</span>
+      <span class="brand-by">Johnson To</span>
     </div>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#experiment" class="tab" data-tab="experiment" aria-current="page">Experiment</a>
+      <a href="#findings" class="tab" data-tab="findings">Findings</a>
+    </nav>
+    <div class="nav-right"></div>
   </header>
 
-  <main id="main">
-    <section class="hero page">
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="kicker">Personal project, January to May 2026</p>
-          <h1>Faradaic efficiency of hydrogen evolution in a bicarbonate electrolysis cell</h1>
-          <p class="lede">I built a two-electrode water electrolysis cell with graphite electrodes in aqueous NaHCO₃ and ran 18 constant-voltage trials from 4.0 to 6.5&nbsp;V (n&nbsp;=&nbsp;3 per condition). Hydrogen evolved at the cathode was collected by water displacement and compared with the yield predicted by Faraday's law from the measured current. Faradaic efficiency peaked at 87.7&nbsp;±&nbsp;0.6% at 5.5&nbsp;V.</p>
-          <dl class="stats">
-            <div><dt>Peak Faradaic efficiency (5.5 V)</dt><dd>88%</dd></div>
-            <div><dt>Trials (n = 3 per voltage)</dt><dd>18</dd></div>
-            <div><dt>Applied cell voltage</dt><dd>4.0–6.5 V</dd></div>
-            <div><dt>R², H₂ volume vs. current</dt><dd>0.991</dd></div>
-          </dl>
-          <p class="try"><a href="#model">Try the model</a></p>
-        </div>
-        <figure class="hero-chart panel">
-          <div class="chart" data-chart="charge" role="img" aria-label="Hydrogen collected versus charge passed for all 18 trials, with the Faraday's law line. Every point sits below the line; the gap is smallest around 5.5 volts."></div>
-          <figcaption><span class="key key-meas"></span>Measured H₂, one point per trial <span class="key key-theory"></span>Faradaic yield (100% efficiency). Hover a point for trial data.</figcaption>
-          <p class="tip" data-tip aria-live="polite"></p>
-        </figure>
+  <!-- ===================== Experiment ===================== -->
+  <main id="experiment" class="view view-experiment" aria-label="Interactive experiment">
+    <div class="stage" data-stage>
+      <canvas class="scene-canvas" data-canvas aria-label="3D model of the electrolysis setup. Drag to look around, click a part to learn about it."></canvas>
+      <div class="scene-fallback" data-fallback hidden>
+        <p>The 3D scene needs WebGL, which this browser has turned off. The <a href="#findings">Findings</a> tab has the full write-up.</p>
       </div>
+    </div>
+
+    <aside class="readout card" aria-live="polite" data-readout>
+      <div class="readout-head"><span class="dot" aria-hidden="true"></span>Live readout</div>
+      <dl>
+        <div><dt>Voltage</dt><dd><span data-r="V">5.50</span><small>V</small></dd></div>
+        <div><dt>Current</dt><dd><span data-r="I">–</span><small>A</small></dd></div>
+        <div><dt>H<sub>2</sub> rate</dt><dd><span data-r="rate">–</span><small>mL/min</small></dd></div>
+        <div><dt>H<sub>2</sub> in 60 s</dt><dd><span data-r="vol">–</span><small>mL</small></dd></div>
+        <div><dt>Voltage eff.</dt><dd><span data-r="veff">–</span><small>%</small></dd></div>
+        <div><dt>Energy / kg H<sub>2</sub></dt><dd><span data-r="energy">–</span><small>kWh</small></dd></div>
+      </dl>
+    </aside>
+
+    <div class="tooltip" role="tooltip" data-tooltip hidden>
+      <strong data-tt-name></strong>
+      <span data-tt-line></span>
+    </div>
+
+    <section class="popup card" data-popup hidden role="dialog" aria-labelledby="popup-title">
+      <button class="popup-close" type="button" data-popup-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <p class="popup-kicker" data-popup-kicker></p>
+      <h2 id="popup-title" data-popup-title></h2>
+      <div class="popup-body" data-popup-body></div>
     </section>
 
-    <section class="section page" id="setup" aria-labelledby="setup-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="setup-h">Experimental methods</h2>
-          <p>Undivided two-electrode cell, constant-voltage operation from a DC bench supply, volumetric gas collection over each electrode.</p>
-        </div>
-        <div class="split split-methods">
-          <div class="prose">
-            <h3>Experimental design</h3>
-            <ul class="specs">
-              <li><span>Electrodes</span>Graphite rods (cathode and anode)</li>
-              <li><span>Electrolyte</span>Aqueous NaHCO₃, 500 mL</li>
-              <li><span>Independent variable</span>Cell voltage, 4.0 to 6.5 V in 0.5 V steps</li>
-              <li><span>Duration</span>60 s per trial</li>
-              <li><span>Replicates</span>n = 3 per voltage, 18 total</li>
-              <li><span>Dependent variables</span>Cell current; H₂ volume by water displacement</li>
-              <li><span>Controlled</span>Electrolyte volume, run time, electrode material</li>
-            </ul>
-          </div>
-          <div>
-            <div class="photos">
-            <figure class="panel"><img src="assets/photos/setup.jpg" width="1600" height="1200" alt="Bench power supply reading 4.0 volts and 0.055 amps, wired with red and black leads to two graphite electrodes in a beaker of electrolyte with inverted collection tubes." loading="lazy"><figcaption>Apparatus during a 4.0 V run; the supply reads 0.055 A.</figcaption></figure>
-            <figure class="panel"><img src="assets/photos/collection.jpg" width="1600" height="1200" alt="Close-up of a graphite electrode inside a gas collection tube in the electrolyte, with small bubbles on the electrode surface." loading="lazy"><figcaption>Gas evolution at the graphite cathode and collection in the inverted tube.</figcaption></figure>
-            </div>
-            <div class="prose">
-              <h3>Electrolyte selection</h3>
-              <p>Preliminary runs in water without added electrolyte produced negligible gas. Water's low ionic conductivity gives a large ohmic (iR) drop, so almost no current flowed at these voltages. Adding NaHCO₃ as a supporting electrolyte raised conductivity enough for sustained gas evolution; all recorded trials use this electrolyte. The preliminary runs were observed qualitatively and are not included in the data.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt page" id="theory" aria-labelledby="theory-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="theory-h">Theory</h2>
-          <p>The hydrogen evolution reaction (HER) consumes two electrons per H₂, so the charge passed sets the maximum yield.</p>
-        </div>
-        <div class="split split-even">
-          <div class="prose">
-            <div class="eqs">
-              <p><span>Cathode</span>2H₂O + 2e⁻ → H₂ + 2OH⁻</p>
-              <p><span>Anode</span>2H₂O → O₂ + 4H⁺ + 4e⁻</p>
-              <p><span>Overall</span>2H₂O → 2H₂ + O₂</p>
-            </div>
-            <p>Applied voltage affects hydrogen output only through current. Raising the cell voltage further above the sum of the reversible potential and the cell's losses increases current; at fixed duration, charge scales with current; and by Faraday's law, H₂ yield scales with charge. H₂ volume vs. current is therefore the most direct test of the model.</p>
-            <p class="formula"><span><i>V</i><sub>H₂</sub></span><span>=</span><span class="frac"><span><i>I</i> · <i>t</i></span><span>2<i>F</i></span></span><span>·</span><span><i>V</i><sub>m</sub></span></p>
-            <p class="small">I = current, t = duration, F = 96,485 C/mol (Faraday constant), V<sub>m</sub> = 24.0 L/mol (ideal-gas molar volume near 20&nbsp;°C and 1&nbsp;atm). Faradaic efficiency is the ratio of measured to predicted H₂ volume.</p>
-          </div>
-          <div class="worked panel">
-            <h3>Sample calculation: trial 12, 5.5 V</h3>
-            <ol>
-              <li><span>Charge passed</span><b>0.126 A × 60 s = 7.56 C</b></li>
-              <li><span>Moles of electrons</span><b>7.56 C ÷ 96,485 C/mol = 7.84 × 10⁻⁵ mol</b></li>
-              <li><span>Moles of H₂ (2 e⁻ each)</span><b>3.92 × 10⁻⁵ mol</b></li>
-              <li><span>Predicted volume</span><b>3.92 × 10⁻⁵ mol × 24,000 mL/mol = 0.940 mL</b></li>
-              <li><span>Measured volume</span><b>0.830 mL</b></li>
-              <li class="worked-result"><span>Faradaic efficiency</span><b>0.830 ÷ 0.940 = 88.3%</b></li>
-            </ol>
-            <p class="small">Highest single-trial efficiency of the 18 runs.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section page" id="results" aria-labelledby="results-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="results-h">Results</h2>
-          <p>Values are mean ± SD, n = 3; fit parameters are ± one standard error.</p>
-        </div>
-          <article class="finding">
-            <figure class="panel">
-              <div class="chart" data-chart="current" role="img" aria-label="Hydrogen volume versus current for 18 trials with a fitted line of slope 6.74 mL per amp and the Faraday line of slope 7.46 mL per amp."></div>
-              <figcaption><span class="key key-meas"></span>Measured, with least-squares fit <span class="key key-theory"></span>Faradaic prediction</figcaption>
-            </figure>
-            <div class="prose">
-              <h3>H₂ yield is linear in current, with a slope at 90% of theory</h3>
-              <p>A least-squares fit of H₂ volume against current over all 18 trials gives a slope of 6.74 ± 0.16 mL/A for a 60 s run (R² = 0.991). Faraday's law predicts 7.46 mL/A, so the marginal Faradaic efficiency is 90 ± 2%.</p>
-              <p>The fitted intercept, −0.073 ± 0.022 mL, is significantly below zero. This indicates a current-independent loss in every run, consistent with H₂ dissolving into the electrolyte and gas retained as bubbles adhering to the electrode. A fixed loss is a larger fraction of a small collected volume, which accounts for the low efficiency of the 4.0 V runs (mean 0.28 mL collected).</p>
-            </div>
-          </article>
-      </div>
-    </section>
-
-    <section class="section page page-cont" aria-label="Results: efficiency by voltage">
-      <div class="wrap">
-          <article class="finding finding-flip">
-            <figure class="panel">
-              <div class="chart" data-chart="eff" role="img" aria-label="Faradaic efficiency versus voltage. Means: 66.1% at 4.0 V, 77.8% at 4.5 V, 84.0% at 5.0 V, 87.7% at 5.5 V, 82.1% at 6.0 V, 84.6% at 6.5 V. The 6.0 and 6.5 V region is shaded where gas escaped the collection tube."></div>
-              <figcaption><span class="key key-meas"></span>Individual trials <span class="key key-mean"></span>Mean (n = 3)</figcaption>
-            </figure>
-            <div class="prose">
-              <h3>Efficiency reaches a maximum at 5.5 V</h3>
-              <p>Mean Faradaic efficiency rose monotonically from 66.1 ± 3.5% at 4.0 V to 87.7 ± 0.6% at 5.5 V. At 6.0 and 6.5 V, vigorous gas evolution carried bubbles past the mouth of the collection tube (recorded in the notes for all six trials), and efficiency fell to 82.1 ± 0.3% and 84.6 ± 3.2%.</p>
-              <p>The decline above 5.5 V reflects a collection loss rather than a change in the electrochemistry. For this apparatus, 5.5 V maximizes measured efficiency; higher voltages raise the production rate at the cost of collection efficiency.</p>
-            </div>
-          </article>
-      </div>
-    </section>
-
-    <section class="section page page-cont" aria-label="Results: onset voltage">
-      <div class="wrap">
-          <article class="finding">
-            <figure class="panel">
-              <div class="chart" data-chart="iv" role="img" aria-label="Current versus voltage, linear from 0.056 A at 4.0 V to 0.201 A at 6.5 V. The fitted line extends to zero current at about 3.1 V, compared with the 1.23 V thermodynamic minimum."></div>
-              <figcaption><span class="key key-meas"></span>Measured current <span class="key key-theory"></span>Linear fit, extrapolated to zero current</figcaption>
-            </figure>
-            <div class="prose">
-              <h3>Extrapolated onset voltage is about 3.1 V</h3>
-              <p>Current increased linearly with cell voltage over the tested range, with a slope of 0.057 ± 0.002 A/V (R² = 0.974). Extrapolating the fit to zero current gives an apparent onset voltage of about 3.1 V.</p>
-              <p>The thermodynamic minimum for water splitting is 1.23 V. The additional ~1.9 V is attributable to activation overpotentials for the HER and the oxygen evolution reaction (OER) on uncatalyzed graphite, plus ohmic losses in the dilute bicarbonate electrolyte. The inverse of the slope, about 17 Ω, approximates the total cell resistance in this range. Commercial alkaline electrolyzers reduce both losses with concentrated KOH and nickel-based electrodes.</p>
-            </div>
-          </article>
-      </div>
-    </section>
-
-    <section class="section page model" id="model" aria-labelledby="model-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="model-h">Model</h2>
-          <p>Voltage balance V = E<sub>rev</sub> + η<sub>a</sub> + η<sub>c</sub> + I·R<sub>Ω</sub>, solved for current. Dashed curves stay at the experimental conditions. <a href="https://github.com/johnsonto07/hydrogen-electrolyzer-analysis/blob/main/MODEL_NOTES.md">Model notes</a></p>
-        </div>
-        <div class="model-grid">
-          <div class="model-side">
-          <form class="model-controls panel" data-model-form onsubmit="return false">
-            <div class="ctl">
-              <label for="m-V">Voltage <span class="unit">V</span></label>
-              <input type="range" id="m-V-r" min="1" max="7" step="0.05" aria-label="Applied voltage slider">
-              <input type="number" id="m-V" min="1" max="7" step="0.05" inputmode="decimal">
-            </div>
-            <div class="ctl">
-              <label for="m-c">NaHCO₃ <span class="unit">mol/L</span> <span class="tag">fitted</span></label>
-              <input type="range" id="m-c-r" min="0.02" max="1" step="0.001" aria-label="NaHCO3 concentration slider">
-              <input type="number" id="m-c" min="0.02" max="1" step="0.001" inputmode="decimal">
-            </div>
-            <div class="ctl">
-              <label for="m-s">Spacing <span class="unit">mm</span></label>
-              <input type="range" id="m-s-r" min="10" max="100" step="1" aria-label="Electrode spacing slider">
-              <input type="number" id="m-s" min="10" max="100" step="1" inputmode="decimal">
-            </div>
-            <div class="ctl">
-              <label for="m-A">Area <span class="unit">mm²</span></label>
-              <input type="range" id="m-A-r" min="200" max="3000" step="1" aria-label="Electrode area slider">
-              <input type="number" id="m-A" min="200" max="3000" step="1" inputmode="decimal">
-            </div>
-            <button type="button" class="reset" data-model-reset>Reset to experiment</button>
-          </form>
-          <div class="model-readout panel">
-            <dl class="model-out" aria-live="polite">
-              <div><dt>Current</dt><dd data-out="I">–</dd></div>
-              <div><dt>H₂ rate</dt><dd data-out="rate">–</dd></div>
-              <div><dt>H₂ in 60 s</dt><dd data-out="vol">–</dd></div>
-              <div><dt>Voltage efficiency</dt><dd data-out="veff">–</dd></div>
-              <div class="wide"><dt>Energy per kg H₂ at 100% / 90% Faradaic</dt><dd data-out="energy">–</dd></div>
-            </dl>
-          </div>
-          </div>
-          <figure class="panel m-iv">
-            <div class="chart" data-chart="m-iv" role="img" aria-label="Modeled current versus applied voltage with the 18 measured trials plotted on top."></div>
-            <figcaption><span class="key key-model"></span>Model <span class="key key-theory"></span>Experimental conditions <span class="key key-meas"></span>Measured</figcaption>
-          </figure>
-          <figure class="panel m-h2">
-            <div class="chart" data-chart="m-h2" role="img" aria-label="Hydrogen volume in 60 seconds versus applied voltage: model at 100 and 90 percent Faradaic efficiency, with measured trials."></div>
-            <figcaption><span class="key key-model"></span>Model, 100% <span class="key key-model90"></span>Model, 90% <span class="key key-meas"></span>Measured</figcaption>
-          </figure>
-          <figure class="panel m-bar">
-            <div class="chart" data-chart="m-bar" role="img" aria-label="Breakdown of the applied voltage into reversible voltage, activation overpotential, and ohmic loss."></div>
-            <figcaption data-bar-cap><span class="key key-sw key-rev"></span>Reversible <span class="key key-sw key-act"></span>Activation (both electrodes) <span class="key key-sw key-ohm"></span>Ohmic (I·R<sub>Ω</sub>)</figcaption>
-          </figure>
-        </div>
-        <div class="model-notes">
-          <div>
-            <h3>Assumptions</h3>
-            <ul>
-              <li data-fitted><span class="tag">fitted</span> Fitting to the measured trials…</li>
-              <li>20 °C assumed, so E<sub>rev</sub> = 1.233 V and V<sub>m</sub> = 24.0 L/mol.</li>
-              <li>Bare 6 mm graphite rods, 50 mm immersed, spacing center to center. Tubes and clips are not modeled.</li>
-              <li>Butler–Volmer kinetics, α = 0.5 (116 mV/decade), same j₀ at both electrodes.</li>
-              <li>R<sub>Ω</sub> for two parallel rods in a large bath; conductivity from an extended Onsager equation.</li>
-              <li>Model H₂ at 100% Faradaic efficiency. Gas loss above 5.5 V is not modeled.</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Where the model and data disagree</h3>
-            <p data-disagree>Modeled current is within <span data-fill="maxdev">–</span> of the measured mean at every voltage, inside the replicate spread from hand-set spacing. Measured H₂ falls below the 90% line at every voltage: most at 4.0 V, where the fixed loss per run seen in Results dominates, and again above 5.5 V, where gas escaped the tubes. The fitted concentration is an effective value that also absorbs current paths through the collection tubes and clips, so it may differ from what was mixed.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section page page-cont lab" id="lab" aria-labelledby="lab-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="lab-h">Run the experiment</h2>
-          <p>Set the supply, then press Run for a 60 s trial like the ones in the data. The cell follows the model above: H₂ collects over the cathode and O₂ over the anode at half the volume.</p>
-        </div>
-        <div class="lab-grid">
-          <figure class="panel lab-scene">
-            <div data-lab-scene role="img" aria-label="Animated electrolysis apparatus: bench power supply wired to two graphite rods inside inverted collection tubes in a beaker of electrolyte. Gas collects at the top of each tube during a run."></div>
-          </figure>
-          <div class="lab-side panel">
-            <form class="lab-controls" onsubmit="return false">
-              <div class="ctl">
-                <label for="x-V">Voltage <span class="unit">V</span></label>
-                <input type="range" id="x-V-r" min="1" max="7" step="0.05" aria-label="Applied voltage slider">
-                <input type="number" id="x-V" min="1" max="7" step="0.05" inputmode="decimal">
-              </div>
-              <div class="ctl">
-                <label for="x-c">NaHCO₃ <span class="unit">mol/L</span></label>
-                <input type="range" id="x-c-r" min="0.02" max="1" step="0.001" aria-label="NaHCO3 concentration slider">
-                <input type="number" id="x-c" min="0.02" max="1" step="0.001" inputmode="decimal">
-              </div>
-              <div class="ctl">
-                <label for="x-s">Spacing <span class="unit">mm</span></label>
-                <input type="range" id="x-s-r" min="10" max="100" step="1" aria-label="Electrode spacing slider">
-                <input type="number" id="x-s" min="10" max="100" step="1" inputmode="decimal">
-              </div>
-              <div class="ctl">
-                <label for="x-A">Area <span class="unit">mm²</span></label>
-                <input type="range" id="x-A-r" min="200" max="3000" step="1" aria-label="Electrode area slider">
-                <input type="number" id="x-A" min="200" max="3000" step="1" inputmode="decimal">
-              </div>
-            </form>
-            <div class="lab-buttons">
-              <button type="button" class="run" data-lab-run>Run 60 s</button>
-              <button type="button" class="reset" data-lab-empty>Refill tubes</button>
-              <label class="speed"><input type="checkbox" data-lab-fast> 10× speed</label>
-            </div>
-            <dl class="model-out lab-out" aria-live="off">
-              <div><dt>Time</dt><dd data-lab="t">0.0 s</dd></div>
-              <div><dt>Charge passed</dt><dd data-lab="q">0.00 C</dd></div>
-              <div><dt>H₂ collected</dt><dd data-lab="h2">0.00 mL</dd></div>
-              <div><dt>O₂ collected</dt><dd data-lab="o2">0.00 mL</dd></div>
-            </dl>
-            <p class="lab-compare" data-lab-compare aria-live="polite"></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-alt page" id="error" aria-labelledby="error-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="error-h">Error analysis</h2>
-          <p>All 18 trials fell below the Faradaic prediction, so the dominant errors are systematic and negative. Likely sources:</p>
-        </div>
-        <div class="split split-even">
-          <ol class="errors">
-            <li><b>Collection loss at high current.</b> At 6.0 and 6.5 V, bubbles were observed escaping past the collection tube, which accounts for the efficiency decline above 5.5 V.</li>
-            <li><b>Current-independent loss.</b> The −0.073 mL intercept indicates a fixed loss per run, consistent with H₂ dissolution and bubble adhesion. It amounts to about 17% of the predicted yield at 4.0 V and 5% at 6.5 V.</li>
-            <li><b>Electrode spacing.</b> Spacing was set by hand and not fixed between runs. Smaller spacing lowers ohmic resistance and visibly increased current, contributing to the 5–16% spread in current among replicates at each voltage.</li>
-            <li><b>Volumetric resolution.</b> 13 of 18 runs collected under 1 mL, so a fixed reading uncertainty is a large relative error.</li>
-            <li><b>Current drift.</b> Current can vary during a run, but charge was computed from a single current reading per trial rather than by integrating I(t).</li>
-          </ol>
-          <div class="prose next">
-            <h3>Proposed improvements</h3>
-            <ul>
-              <li>Use a strong supporting electrolyte (e.g. 1 M KOH) to reduce ohmic losses.</li>
-              <li>Mount the electrodes in a fixture to hold the inter-electrode gap constant.</li>
-              <li>Extend runs to 3–5 min so collected volumes are several mL, reducing relative reading error.</li>
-              <li>Use a wider collection tube or funnel to capture all gas at high current.</li>
-              <li>Log current at 1 s intervals and integrate to obtain charge.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section page" id="data" aria-labelledby="data-h">
-      <div class="wrap">
-        <div class="section-head">
-          <h2 id="data-h">Data</h2>
-          <p>Mean ± standard deviation of three trials at each voltage. Processed in Python (pandas); every chart on this page is generated from the same CSV.</p>
-        </div>
-        <div class="table-wrap">
-          <table class="data" data-summary>
-            <caption class="sr">Summary by voltage</caption>
-            <thead><tr><th scope="col">Voltage (V)</th><th scope="col">Current (A)</th><th scope="col">H₂ measured (mL)</th><th scope="col">H₂ predicted (mL)</th><th scope="col">Efficiency (%)</th></tr></thead>
-            <tbody><tr><td colspan="5">Loading data…</td></tr></tbody>
-          </table>
-        </div>
-        <details class="raw">
-          <summary>All 18 trials with notes</summary>
-          <div class="table-wrap">
-            <table class="data" data-raw>
-              <caption class="sr">All trials</caption>
-              <thead><tr><th scope="col">Trial</th><th scope="col">Voltage (V)</th><th scope="col">Current (A)</th><th scope="col">H₂ (mL)</th><th scope="col">Predicted (mL)</th><th scope="col">Efficiency (%)</th><th scope="col">Notes</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </details>
-        <p class="downloads">Download: <a href="data/electrolysis_data.csv" download>raw data (CSV)</a>, <a href="data/electrolysis_data_processed.csv" download>processed data (CSV)</a>, <a href="analysis.py">analysis script (Python)</a></p>
-      </div>
-    </section>
+    <div class="controlbar card" data-controlbar>
+      <button type="button" class="btn btn-ghost" data-reset-view>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+        Reset view
+      </button>
+      <span class="hint" data-hint>Drag to orbit · Click a part</span>
+    </div>
   </main>
 
-  <footer class="foot">
-    <div class="wrap foot-row">
-      <p>Hydrogen electrolysis, personal project by <a href="https://johnsonto.com/">Johnson To</a>, UC Berkeley chemical engineering.</p>
-      <p><a href="https://johnsonto.com/projects.html">More projects</a></p>
+  <!-- ===================== Findings ===================== -->
+  <main id="findings" class="view view-findings" aria-label="Findings" hidden>
+    <div class="findings-wrap">
+      <p class="eyebrow">Findings</p>
+      <h1 class="display">Hydrogen from a baking soda cell</h1>
+      <p class="lede">I built a two-electrode electrolysis cell with graphite rods in baking soda (NaHCO<sub>3</sub>) solution, ran 18 timed trials from 4.0 to 6.5 V, and measured the hydrogen by water displacement. Faradaic efficiency peaked at 87.7 ± 0.6% at 5.5 V.</p>
+      <p class="muted">The recruiter summary, charts and full write-up come in stage 3.</p>
     </div>
-  </footer>
+  </main>
 
-  <script src="script.js"></script>
-  <script src="model.js"></script>
-  <script src="model-ui.js"></script>
-  <script src="lab.js"></script>
+  <script src="js/model.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

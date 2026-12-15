@@ -1,0 +1,102 @@
+// Hover: soft lavender outline + tooltip. Click (or tap on touch screens): popup card.
+import * as THREE from 'three';
+
+// Parts that sit inside the beaker win over the beaker glass in front of them.
+const INNER = new Set(['cathode', 'anode', 'tubeH2', 'tubeO2', 'clips', 'leads']);
+
+export function createPicker({ canvas, camera, scene, outline, ui, controls }) {
+  const roots = new Map(); // part id -> [objects]
+  scene.traverse((o) => {
+    const id = o.userData.part;
+    if (!id) return;
+    // only the outermost object carrying a given id
+    let p = o.parent, nested = false;
+    while (p) { if (p.userData.part === id) { nested = true; break; } p = p.parent; }
+    if (nested) return;
+    if (!roots.has(id)) roots.set(id, []);
+    roots.get(id).push(o);
+  });
+  const pickables = [...roots.values()].flat();
+
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const pointer = { x: 0, y: 0, inside: false, dirty: false, type: 'mouse' };
+  let hovered = null;      // part id under the pointer
+  let selected = null;     // part id whose popup is open
+  let dragging = false;
+  let strength = 0;
+
+  function partAt(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(pickables, true);
+    let first = null;
+    for (const h of hits) {
+      let o = h.object, id = null;
+      if (o.userData.noPick) continue;
+      while (o && !id) { id = o.userData.part; o = o.parent; }
+      if (!id) continue;
+      if (!first) first = id;
+      if (first === 'beaker' && INNER.has(id)) return id;
+      if (first !== 'beaker') return first;
+    }
+    return first;
+  }
+
+  function setOutline(id) {
+    outline.selectedObjects = id ? roots.get(id) || [] : [];
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.inside = true; pointer.dirty = true; pointer.type = e.pointerType;
+  });
+  canvas.addEventListener('pointerleave', () => { pointer.inside = false; pointer.dirty = true; });
+  controls.addEventListener('start', () => { dragging = true; });
+  controls.addEventListener('end', () => { dragging = false; pointer.dirty = true; });
+
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    down = null;
+    if (moved > 7) return; // a drag, not a click
+    const id = partAt(e.clientX, e.clientY);
+    if (id) {
+      selected = id;
+      setOutline(id);
+      ui.hideTooltip();
+      ui.openPopup(id, e.clientX, e.clientY);
+    } else {
+      selected = null;
+      ui.closePopup();
+    }
+  });
+
+  return {
+    update(dt) {
+      if (pointer.dirty && pointer.type === 'mouse') {
+        pointer.dirty = false;
+        const id = pointer.inside && !dragging ? partAt(pointer.x, pointer.y) : null;
+        if (id !== hovered) {
+          hovered = id;
+          canvas.classList.toggle('is-pointing', !!id);
+          if (!selected && id) setOutline(id);
+        }
+        if (id && !selected) ui.showTooltip(id, pointer.x, pointer.y); else ui.hideTooltip();
+      }
+      // ease the outline in and out
+      const target = hovered || selected ? 3.2 : 0;
+      strength += (target - strength) * Math.min(1, dt * 10);
+      if (!hovered && !selected && strength < 0.05) { strength = 0; setOutline(null); }
+      outline.edgeStrength = strength;
+      outline.enabled = strength > 0.01;
+    },
+    clearSelection() {
+      selected = null;
+      if (hovered) setOutline(hovered);
+    },
+    roots,
+  };
+}
