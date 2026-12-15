@@ -3,6 +3,7 @@ import { PARTS } from './content/parts.js';
 import { loadTrials } from './data.js';
 import * as State from './state.js';
 import { sound } from './sound.js';
+import { createIntro } from './intro.js';
 import {
   setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
   START_ML, START_SPACING_MM, SPACING_RANGE, improvedVoltageFor,
@@ -11,6 +12,9 @@ import {
 const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// first visit: the intro plays over everything while the page loads behind it
+const intro = createIntro();
 
 /* ---------------- tabs ---------------- */
 // #experiment, #findings, or #findings/<section> for a part of the write-up
@@ -470,10 +474,12 @@ async function boot() {
   if (!webglOK()) {
     $('[data-fallback]').hidden = false;
     $('[data-trial-run]').hidden = true;
+    intro?.abort();
     return;
   }
   const { createExperimentScene } = await import('./scene/index.js');
   scene = createExperimentScene($('[data-canvas]'), ui);
+  intro?.attach(scene);
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
   syncSound();

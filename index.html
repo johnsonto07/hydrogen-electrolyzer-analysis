@@ -16,7 +16,21 @@
   <link rel="preload" href="assets/fonts/rubik-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="vendor/three/three.module.js">
   <link rel="stylesheet" href="css/site.css">
+  <script>
+    // First-visit intro: only on the Experiment tab, never with reduced motion.
+    // ?intro plays it again. If the script that runs it never starts, it is dropped.
+    (function (d) {
+      var seen = false, h = location.hash.slice(1);
+      try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}
+      if (/[?&]intro\b/.test(location.search)) seen = false;
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (seen || reduce || (h && h !== 'experiment')) return;
+      d.classList.add('intro-on');
+      setTimeout(function () { if (!window.__introOn) d.classList.remove('intro-on'); }, 5000);
+    })(document.documentElement);
+  </script>
   <script type="importmap">
   {
     "imports": {
@@ -27,6 +41,24 @@
   </script>
 </head>
 <body data-view="experiment">
+
+  <!-- First-visit intro (js/intro.js) -->
+  <div class="intro" data-intro aria-hidden="true">
+    <div class="intro-deep">
+      <canvas class="intro-fx" data-intro-fx></canvas>
+      <div class="intro-formula" data-intro-formula>
+        <span class="term rise" style="--w:2.46em"><span>2H<sub>2</sub>O</span></span><span class="term rise" style="--w:1.36em"><span><svg class="intro-arrow" viewBox="0 0 64 32"><path d="M5 16h52M44 5.5 57 16 44 26.5"/></svg></span></span><span class="term rise" style="--w:2.06em"><span>2H<sub>2</sub></span></span><span class="term rise" style="--w:.9em"><span>+</span></span><span class="term rise" style="--w:1.44em"><span>O<sub>2</sub></span></span>
+      </div>
+    </div>
+    <div class="intro-greet" data-intro-greet>
+      <div class="intro-greet-in">
+        <p><span class="rise"><span>Splitting</span></span> <span class="rise"><span>water</span></span><br><span class="rise"><span>with</span></span> <span class="rise"><span>electricity.</span></span></p>
+      </div>
+    </div>
+    <div class="intro-flash" data-intro-flash></div>
+    <div class="intro-ring" data-intro-ring></div>
+  </div>
+  <button type="button" class="intro-skip" data-intro-skip>Skip intro</button>
 
   <header class="topnav">
     <div class="brand">

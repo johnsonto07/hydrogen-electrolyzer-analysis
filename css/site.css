@@ -621,6 +621,70 @@ body[data-mode="improved"] .readout .readout-note{display:none}
   .calc th{width:auto}
 }
 
+/* ---------- First-visit intro (blue until the strike) ---------- */
+.intro,.intro-skip{display:none}
+html.intro-on .intro{
+  display:block;position:fixed;inset:0;z-index:200;overflow:hidden;
+  transition:opacity .3s ease;
+}
+html.intro-on .intro-skip{
+  display:inline-flex;align-items:center;position:fixed;z-index:210;
+  right:max(20px, env(safe-area-inset-right));bottom:max(20px, env(safe-area-inset-bottom));
+  padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.32);
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.92);
+  font:500 13.5px/1.2 "Rubik", system-ui, sans-serif;letter-spacing:.01em;cursor:pointer;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:opacity .3s ease, background .2s ease;
+}
+html.intro-on .intro-skip:hover{background:rgba(255,255,255,.16)}
+html.intro-on .intro-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.intro-deep,.intro-greet,.intro-flash,.intro-fx{position:absolute;inset:0}
+.intro-deep{
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 75% 85% at 50% 50%, #15306a 0%, #0d1d45 62%, #08122c 100%);
+}
+.intro-greet{overflow:hidden}
+.intro-greet-in{
+  position:absolute;inset:0;display:flex;align-items:center;color:#fff;
+  background:radial-gradient(ellipse 80% 90% at 50% 50%, #2b5bd0 0%, #1d45a8 60%, #163785 100%);
+}
+.intro-greet p{
+  margin:0;padding:0 24px 0 max(24px, 9.6vw);
+  font-family:"Manrope", system-ui, sans-serif;font-weight:800;
+  font-size:min(112px, 11.2vw);line-height:1;letter-spacing:-.035em;
+}
+.intro .rise{display:inline-block;clip-path:inset(-.25em -.12em -.24em -.12em)}
+.intro .rise > span{display:inline-block;transform:translateY(125%)}
+.intro-formula{
+  position:relative;z-index:1;margin-top:-3vh;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Manrope", system-ui, sans-serif;font-weight:800;
+  font-size:min(94px, 11vw);line-height:1.25;letter-spacing:-.035em;color:#e6efff;
+}
+.intro-formula .term{width:var(--w);text-align:center}
+.intro-formula sub{font-size:.52em;line-height:0;vertical-align:-.28em;letter-spacing:0;margin-left:.02em}
+.intro-arrow{width:.6em;height:.3em;vertical-align:.18em;fill:none;stroke:currentColor;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.intro-flash{
+  opacity:0;
+  background:radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), #e6e3ec 0%, #c3bad3 22%, #9c8db8 48%, #73609a 76%, #54407a 100%);
+}
+.intro-fx{width:100%;height:100%;pointer-events:none}
+.intro-ring{display:none;position:absolute;border:2px solid #e2daf0;border-radius:50%;pointer-events:none}
+html.intro-purple .intro-deep,html.intro-purple .intro-greet{display:none}
+html.intro-out .intro,html.intro-out .intro-skip{opacity:0}
+/* the page's own UI waits, then fades in at the end */
+html.intro-on .topnav,html.intro-on .readout,html.intro-on .controlbar,html.intro-on .learn-tab{opacity:0;visibility:hidden}
+html.intro-on.intro-ui .topnav,html.intro-on.intro-ui .readout,html.intro-on.intro-ui .controlbar,html.intro-on.intro-ui .learn-tab{
+  visibility:visible;animation:intro-ui-up .3s cubic-bezier(.2,.7,.2,1) both;
+}
+html.intro-on.intro-ui .topnav{animation-name:intro-ui-down}
+html.intro-on.intro-ui .readout{animation-name:intro-ui-side;animation-delay:.06s}
+html.intro-on.intro-ui .controlbar{animation-delay:.1s}
+html.intro-on.intro-ui .learn-tab{animation-name:intro-ui-side;animation-delay:.14s}
+@keyframes intro-ui-up{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+@keyframes intro-ui-down{from{opacity:0;translate:0 -12px}to{opacity:1;translate:0 0}}
+@keyframes intro-ui-side{from{opacity:0;translate:14px 0}to{opacity:1;translate:0 0}}
+
 /* ---------- Small screens ---------- */
 @media (max-width: 760px){
   :root{--nav-h:56px}

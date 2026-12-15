@@ -15,6 +15,7 @@ import { createSoda } from './soda.js';
 import { createSpacing } from './spacing.js';
 import { cableGeometry } from './shapes.js';
 import { createImprovedSetup } from './improved.js';
+import { createIntroBuild } from './introBuild.js';
 import * as State from '../state.js';
 import { opFromState } from '../physics.js';
 
@@ -26,7 +27,7 @@ export function createExperimentScene(canvas, ui) {
 
   const table = buildTable({ reflect: !st.isMobile });
   scene.add(table);
-  st.addReflector(table.userData.radius);
+  const reflector = st.addReflector(table.userData.radius);
 
   // --- placement (cm) ---
   const supply = buildSupply();
@@ -254,6 +255,12 @@ export function createExperimentScene(canvas, ui) {
     addSoda: () => sodaFx.add(),
     busy: () => pour.busy() || sodaFx.busy() || improved.moving,
     improved,
+    // the first-visit intro builds the scene piece by piece (see introBuild.js)
+    intro: () => createIntroBuild({
+      st, scene, canvas, reflector, levelMl: shownLevel,
+      parts: { supply, beaker, cathode, anode, small, bag, leads: { black, red }, table },
+      tubeTop: (e) => e.userData.parts.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU * 0.8, 0)),
+    }),
     get smallMl() { return pour.smallMl; },
     get pourPhase() { return pour.phase; },
     resetSetup() { pour.reset(); },
