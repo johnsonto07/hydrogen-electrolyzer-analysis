@@ -76,7 +76,7 @@ export function createStage(canvas) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
   controls.minDistance = 22;
-  controls.maxDistance = 150;
+  controls.maxDistance = 190;
   controls.minPolarAngle = 0.25;
   controls.maxPolarAngle = 1.43;
   controls.panSpeed = 0.6;
@@ -85,27 +85,83 @@ export function createStage(canvas) {
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / ORBIT_SECONDS; // OrbitControls: speed 1 = one turn per 60 s
 
-  // Home view. Landscape frames the whole table; portrait (phones) frames the
-  // supply and the main beaker so the voltage knobs are on screen.
+  // Home view. The camera angles are fixed; the target and distance are fitted
+  // so every clickable object (the boxes from index.js) sits inside the part of
+  // the canvas the page leaves free: below the nav, above the bars and, on wider
+  // screens, left of the readout card (see frame below).
+  // Tall free areas (phones) turn the camera to the right and look down a
+  // little more, so the row of objects recedes and fits across the screen.
   const home = { polar: 1.12, azimuth: 0 };
-  function homeTarget() {
-    return camera.aspect >= 1 ? new THREE.Vector3(2, 7.2, 0) : new THREE.Vector3(-5.5, 7.6, 0);
+  const homeTall = { polar: 0.9, azimuth: 0.75 };
+  function homeAngles() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    const f = frame(w, h) || {};
+    return ((f.right ?? w) - (f.left ?? 0)) < ((f.bottom ?? h) - (f.top ?? 0)) ? homeTall : home;
   }
-  function homeDistance() {
-    const aspect = camera.aspect;
+  // Fitting uses the objects' own vertices (thinned out), so the framing follows
+  // their outlines rather than their bounding boxes.
+  let fitPts = [];
+  function setFitObjects(objects) {
+    fitPts = [];
+    const v = new THREE.Vector3();
+    for (const root of objects) {
+      root.updateMatrixWorld(true);
+      root.traverse((o) => {
+        const pos = o.isMesh && o.geometry.attributes.position;
+        if (!pos || o.userData.noPick) return;
+        const step = Math.max(1, Math.floor(pos.count / 400));
+        for (let i = 0; i < pos.count; i += step) fitPts.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+      });
+    }
+  }
+  const FIT_PAD = 0.035;   // share of the free area kept clear on each side
+  function homeView() {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    const aspect = w / h;
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const halfW = aspect >= 1 ? 25 : 15;
-    const halfH = 14;
-    return Math.min(140, Math.max(halfW / (tanH * aspect), halfH / tanH) * 1.12);
+    const A = homeAngles();
+    const s = new THREE.Vector3().setFromSphericalCoords(1, A.polar, A.azimuth);
+    if (!fitPts.length) {
+      const target = new THREE.Vector3(2, 7.2, 0);
+      return { target, position: target.clone().addScaledVector(s, Math.max(25 / (tanH * aspect), 14 / tanH) * 1.12) };
+    }
+    // half the free area's width and height, as a share of the whole canvas
+    const f = frame(w, h) || {};
+    const L = f.left ?? 0, R = f.right ?? w, T = f.top ?? 0, B = f.bottom ?? h;
+    const ax = ((R - L) / w) * (1 - 2 * FIT_PAD), ay = ((B - T) / h) * (1 - 2 * FIT_PAD);
+    const r = new THREE.Vector3().crossVectors(camera.up, s).normalize();
+    const u = new THREE.Vector3().crossVectors(s, r);
+    const box = new THREE.Box3().setFromPoints(fitPts);
+    const target = box.getCenter(new THREE.Vector3());
+    let d = 60;
+    const rel = new THREE.Vector3();
+    // Projection (the view offset puts the free area's centre at 0, 0): shift the
+    // target until the objects are centred, scale the distance until they fit.
+    for (let k = 0; k < 12; k++) {
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of fitPts) {
+        rel.copy(p).sub(target).addScaledVector(s, -d);
+        const z = -rel.dot(s);
+        const x = rel.dot(r) / (z * tanH * aspect), y = rel.dot(u) / (z * tanH);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      target.addScaledVector(r, ((x0 + x1) / 2) * d * tanH * aspect).addScaledVector(u, ((y0 + y1) / 2) * d * tanH);
+      d *= Math.max((x1 - x0) / 2 / ax, (y1 - y0) / 2 / ay);
+      d = THREE.MathUtils.clamp(d, controls.minDistance, controls.maxDistance);
+    }
+    // the fog fades the far edge of the table; it starts past the objects however far back the camera is
+    scene.fog.near = Math.max(95, d + 34);
+    scene.fog.far = scene.fog.near + 95;
+    return { target, position: target.clone().addScaledVector(s, d) };
   }
-  function homePosition() {
-    const s = new THREE.Spherical(homeDistance(), home.polar, home.azimuth);
-    return new THREE.Vector3().setFromSpherical(s).add(homeTarget());
-  }
+  function homeTarget() { return homeView().target; }
+  function homePosition() { return homeView().position; }
   function placeHome() {
-    camera.position.copy(homePosition());
-    controls.target.copy(homeTarget());
+    const v = homeView();
+    camera.position.copy(v.position);
+    controls.target.copy(v.target);
     controls.update();
+    setFront(null);
   }
 
   // Auto-orbit runs only when the visitor has left the camera alone for a while
@@ -124,9 +180,13 @@ export function createStage(canvas) {
   syncOrbit();
 
   // Front view: when a drag on the scene ends, the camera swings back to these
-  // angles, keeping its zoom and pan. A trial's close-up sets its own tilt.
+  // angles, keeping its zoom and pan. A trial's close-up sets its own.
   const front = { polar: home.polar, azimuth: home.azimuth };
-  function setFrontPolar(p) { front.polar = p ?? home.polar; }
+  function setFront(polar, azimuth) {
+    const a = homeAngles();
+    front.polar = polar ?? a.polar;
+    front.azimuth = azimuth ?? a.azimuth;
+  }
 
   // A drag on the scene itself. Knob and rod drags never reach the controls and
   // the wheel starts no gesture, so controls.state (-1 is OrbitControls' NONE)
@@ -238,8 +298,9 @@ export function createStage(canvas) {
     return r;
   }
 
-  // The UI covers the top (nav) and bottom (bars) of the canvas; centre the
-  // scene in the space between them by shifting the projection window.
+  // The UI covers the top (nav), the bottom (bars) and on wider screens the
+  // right (readout card) of the canvas; centre the scene in the space left free
+  // by shifting the projection window.
   let frame = () => null;
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
@@ -247,14 +308,16 @@ export function createStage(canvas) {
     composer.setSize(w, h);
     camera.aspect = w / h;
     const f = frame(w, h);
-    if (f) camera.setViewOffset(w, h, 0, Math.round(h / 2 - (f.top + f.bottom) / 2), w, h);
-    else camera.clearViewOffset();
+    if (f) {
+      const cx = ((f.left ?? 0) + (f.right ?? w)) / 2, cy = (f.top + f.bottom) / 2;
+      camera.setViewOffset(w, h, Math.round(w / 2 - cx), Math.round(h / 2 - cy), w, h);
+    } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   function setFrame(fn) { frame = fn; resize(); }
 
   return {
-    renderer, scene, camera, controls, composer, outline, key, resize, setFrame, placeHome, homeDistance, homeTarget, homePosition,
-    addReflector, isMobile, holdOrbit, reduceMotion, update, onDrag, setFrontPolar, stopSpring,
+    renderer, scene, camera, controls, composer, outline, key, resize, setFrame, setFitObjects, placeHome, homeView, homeTarget, homePosition,
+    addReflector, isMobile, holdOrbit, reduceMotion, update, onDrag, setFront, stopSpring,
   };
 }

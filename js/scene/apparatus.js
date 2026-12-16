@@ -56,6 +56,37 @@ export function dashTexture() {
 }
 
 /* ---------------------------------------------------------------- */
+// The gas collected at the top of an inverted tube: a pale, clear column from
+// the liquid in the tube up to the closed end, and a bright line where the two
+// meet, so the gas reads against the tube's mL scale. set(top) moves the line;
+// the column grows down from `full` (the level with no gas).
+export function gasPocket(r, full) {
+  const geo = new THREE.CylinderGeometry(r, r, 1, 32, 1, true);
+  geo.translate(0, -0.5, 0);
+  const column = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    color: 0xf3eefb, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, fog: false,
+  }));
+  column.renderOrder = 4;
+  column.position.y = full;
+  const line = new THREE.Mesh(
+    new THREE.CylinderGeometry(r + 0.012, r + 0.012, 0.05, 32, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xf6f2fc, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  line.renderOrder = 5;
+  const group = new THREE.Group();
+  group.add(column, line);
+  group.userData.noPick = true;
+  column.userData.noPick = line.userData.noPick = true;
+  function set(top) {
+    const h = full - top;
+    group.visible = h > 0.004;
+    column.scale.y = Math.max(h, 1e-3);
+    line.position.y = top;
+  }
+  set(full);
+  return { group, set };
+}
+
 export function buildTable({ reflect }) {
   const g = new THREE.Group();
   const R = 36;
@@ -287,7 +318,7 @@ export function buildMainBeaker() {
   setLevel(GEO.startMl);
 
   g.add(blobShadow(B.rOut * 1.5, 0.6));
-  g.userData.parts = { setLevel, liquid: liq, surface: surf };
+  g.userData.parts = { setLevel, liquid: liq, surface: surf, grad };
   return g;
 }
 
@@ -374,12 +405,15 @@ export function buildElectrode({ side, clipColor, clipYaw }) {
   colTop.renderOrder = 5;
   tubeGroup.add(column, colTop);
   const colBottom = T.mouthU + 0.05, colFull = innerTop - 0.25;
+  const gas = gasPocket(rL - 0.01, colFull);
+  tubeGroup.add(gas.group);
   let liquidTop = colFull;
   function setGas(cm) {          // gas column length at the top, cm along the tube
     const top = Math.max(colBottom + 0.1, colFull - cm);
     column.position.y = colBottom;
     column.scale.y = top - colBottom;
     colTop.position.y = top;
+    gas.set(top);
     liquidTop = top;
   }
   setGas(0);

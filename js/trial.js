@@ -85,6 +85,9 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
 
   function stop(finished) {
     if (phase !== 'running' && phase !== 'refill') return;
+    // focus on a trial-card button (10x, Stop) would fall back to the page when
+    // the card hides; send it to the result card or the Run button instead
+    const hadFocus = card.contains(document.activeElement);
     State.lock(null);
     runLabel.textContent = idleLabel();
     runBtn.classList.add('btn-primary');
@@ -94,10 +97,12 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     if (finished) {
       setPhase('done');
       showResult();
+      if (hadFocus) $('[data-result-title]').focus({ preventScroll: true });
     } else {
       setPhase('idle');
       scene.trial.release();
       ui.say('Trial stopped.');
+      if (hadFocus) runBtn.focus({ preventScroll: true });
     }
   }
 
@@ -323,6 +328,7 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     setTimeout(() => { if (!result.classList.contains('is-on')) result.hidden = true; }, 300);
   }
   function closeResult() {
+    if (result.contains(document.activeElement)) runBtn.focus({ preventScroll: true });
     hideResult();
     hideLabels();
     scene.trial.showPredicted(null);

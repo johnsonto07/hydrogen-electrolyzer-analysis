@@ -6,7 +6,7 @@ import { sound } from './sound.js';
 import { createIntro } from './intro.js';
 import {
   setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
-  START_ML, START_SPACING_MM, SPACING_RANGE, improvedVoltageFor,
+  START_ML, START_SPACING_MM, SPACING_RANGE, improvedVoltageFor, improvedOp,
 } from './physics.js';
 
 const M = window.H2Model;
@@ -54,6 +54,18 @@ document.addEventListener('click', (e) => {
   showView(`findings/${a.dataset.goto}`);
 });
 showView(location.hash.slice(1));
+
+// Clicking the 3D scene moves the browser's Tab starting point to the canvas,
+// which comes after the header, so the next Tab skipped the header and went to
+// the readout. When the click leaves nothing focused, move the starting point
+// back to the top of the page (an empty spot just before the brand link).
+const focusStart = $('[data-focus-start]');
+$('[data-canvas]').addEventListener('pointerup', () => {
+  const a = document.activeElement;
+  if (a && a !== document.body) return;
+  focusStart.focus({ preventScroll: true });
+  focusStart.blur();
+});
 
 /* ---------------- sound ---------------- */
 // hum and bubbling follow the supply, only while the 3D scene is on screen
@@ -127,25 +139,35 @@ function updateReadout() {
 }
 
 /* ---------------- improved setup: comparison and 1 s current log ---------------- */
+// The fair comparison leads: both cells passing the current my setup passes
+// now, so the same hydrogen per second, and the voltage and energy per kg
+// each one needs. The same-voltage numbers follow as a secondary line.
 function setC(k, t) { $$(`[data-c="${k}"]`).forEach((el) => { el.textContent = t; }); }
 function updateCompare(s, imp) {
   const mine = opFromState({ ...s, mode: 'mine' });
   const on = mine.I > 1e-4, onI = imp.I > 1e-4;
-  setC('V', fmt(s.V, 2));
-  setC('I0', fmt(mine.I, 3)); setC('I1', fmt(imp.I, imp.I < 10 ? 3 : 2));
-  setC('R0', fmt(mine.R, 1)); setC('R1', fmt(imp.R, 2));
-  setC('rate0', fmt(mine.ratePerMin, 2)); setC('rate1', fmt(imp.ratePerMin, 1));
-  setC('run0', fmt(mine.vol60Measured, 2)); setC('run1', fmt(imp.volRunExpected, 1));
-  setC('fe0', fmt(mine.fe * 100, 1));
-  setC('e0', on ? fmt(mine.kWhPerKg / mine.fe, 0) : '–'); setC('e1', onI ? fmt(imp.kWhPerKg / imp.fe, 0) : '–');
-  const same = $('[data-c="same"]');
   const Vs = on ? improvedVoltageFor(mine.I) : null;
+  const at = Vs ? improvedOp(Vs) : null;            // the improved cell at my current
+  const e0 = on ? mine.kWhPerKg / mine.fe : NaN, e1 = at ? at.kWhPerKg / at.fe : NaN;
+  setC('I', fmt(mine.I, 3));
+  setC('V0', on ? fmt(mine.V, 2) : '–'); setC('V1', Vs ? fmt(Vs, 2) : '–');
+  setC('e0', fmt(e0, 0)); setC('e1', fmt(e1, 0));
+  setC('fe0', fmt(mine.fe * 100, 1));
+  const same = $('[data-c="same"]');
   if (Vs) {
-    const save = 1 - (Vs / imp.fe) / (s.V / mine.fe);
-    same.innerHTML = `My ${fmt(mine.I, 3)} A needs only <b>${fmt(Vs, 2)} V</b> in the improved cell, about <b>${fmt(save * 100, 0)}% less energy</b> per kg of hydrogen.`;
+    same.innerHTML = `Same current, so the same hydrogen per second. The improved cell needs <b>${fmt(mine.V - Vs, 2)} V less</b>, so it uses about <b>${fmt((1 - e1 / e0) * 100, 0)}% less energy</b> per kg of hydrogen.`;
   } else {
     same.textContent = 'Below about 3 V neither cell passes much current.';
   }
+  const volt = $('[data-c="volt"]');
+  volt.innerHTML = onI
+    ? `At the same ${fmt(s.V, 2)} V, the improved cell passes <b>${fmt(imp.I, imp.I < 10 ? 2 : 1)} A</b> instead of ${fmt(mine.I, 3)} A and makes <b>${fmt(imp.ratePerMin, 1)} mL</b> of H<sub>2</sub> a minute instead of ${fmt(mine.ratePerMin, 2)}.`
+    : '';
+  volt.hidden = !onI;
+  // details behind More: both cells at the same voltage
+  setC('V', fmt(s.V, 2));
+  setC('R0', fmt(mine.R, 1)); setC('R1', fmt(imp.R, 2));
+  setC('run0', fmt(mine.vol60Measured, 2)); setC('run1', fmt(imp.volRunExpected, 1));
   if (!trialLog) pushIdleLog(imp.I, false);
 }
 // The sparkline: while idle it logs the model current once a second; during an
@@ -274,13 +296,21 @@ function initSetup() {
 const tt = $('[data-tooltip]');
 const pop = $('[data-popup]');
 const ui = {
-  // the part of the canvas not covered by the nav, readout (phones) and control bar
+  // The part of the canvas the page leaves free: below the nav, above the
+  // control bar and, on wider screens, left of the readout card. On phones the
+  // readout sits above the bar and the Learn more tab just under the nav.
   sceneFrame(w, h) {
     const nav = $('.topnav').getBoundingClientRect().bottom;
     const bar = $('[data-controlbar]').getBoundingClientRect().top;
     const ro = $('[data-readout]').getBoundingClientRect();
-    const bottom = ro.top > h / 2 ? ro.top - 8 : bar - 8;
-    return { top: nav, bottom };
+    const tab = $('[data-learn-open]').getBoundingClientRect();
+    const side = ro.top < h / 2;
+    const top = side ? nav : Math.max(nav, tab.bottom + 6);
+    const bottom = side ? bar - 8 : ro.top - 8;
+    const right = side ? ro.left - 16 : w;
+    // the trial and result cards centre over the scene, not the whole window
+    $('#experiment').style.setProperty('--scene-cx', `${Math.round(right / 2)}px`);
+    return { top, bottom, left: 0, right };
   },
   showTooltip(id, x, y) {
     id = partFor(id);
@@ -408,6 +438,17 @@ function goTopic(topic, smooth = true) {
 function markTopic(topic) {
   $$('[data-learn-go]', learn).forEach((b) => b.setAttribute('aria-current', String(b.dataset.learnGo === topic)));
 }
+// With the panel open, the control bar sits in the space to its left (css);
+// if the bar is too wide for that space, its hint text goes.
+const bar = $('[data-controlbar]');
+function fitBar() {
+  bar.classList.remove('is-tight');
+  if (!learnOpen || innerWidth <= 760) return;
+  const room = innerWidth - learn.offsetWidth - 10 - 2 * 16;
+  if (bar.offsetWidth > room) bar.classList.add('is-tight');
+}
+addEventListener('resize', fitBar);
+new MutationObserver(fitBar).observe($('[data-hint]'), { childList: true, characterData: true, subtree: true });
 function openLearn(topic) {
   topic = topic || (lastPart && PARTS[lastPart] && PARTS[lastPart].learn) || 'reactions';
   ui.closePopup();
@@ -417,6 +458,7 @@ function openLearn(topic) {
   learn.classList.add('is-open');
   document.body.classList.add('learn-open');
   learnTab.setAttribute('aria-expanded', 'true');
+  fitBar();
   goTopic(topic, wasOpen);
   $('#learn-title').focus({ preventScroll: true });
 }
@@ -427,6 +469,7 @@ function closeLearn(returnFocus = true) {
   learn.inert = true;
   document.body.classList.remove('learn-open');
   learnTab.setAttribute('aria-expanded', 'false');
+  fitBar();
   if (returnFocus) learnTab.focus({ preventScroll: true });
 }
 learnTab.addEventListener('click', () => openLearn());

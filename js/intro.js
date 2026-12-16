@@ -32,6 +32,16 @@ export function markIntroSeen() {
   try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked: it plays again next time */ }
 }
 
+// Once the intro is done, skipped or never shown, nothing in it may take focus
+// or show up in the page's text: hide it, make it inert, then take it out.
+function retire() {
+  for (const el of document.querySelectorAll('[data-intro], [data-intro-skip]')) {
+    el.hidden = true;
+    el.inert = true;
+    el.remove();
+  }
+}
+
 /* ---------------- the bolt ---------------- */
 function createBolt(canvas) {
   const ctx = canvas.getContext('2d');
@@ -235,7 +245,7 @@ function createBolt(canvas) {
 
 /* ---------------- the intro ---------------- */
 export function createIntro() {
-  if (!root.classList.contains('intro-on')) return null;
+  if (!root.classList.contains('intro-on')) { retire(); return null; }
   window.__introOn = true;
   const greet = $('[data-intro-greet]'), greetIn = greet.firstElementChild, greetP = greet.querySelector('p');
   const words = [...greet.querySelectorAll('.rise > span')];
@@ -340,7 +350,11 @@ export function createIntro() {
     const clear = () => {
       root.classList.remove('intro-on', 'intro-ui', 'intro-out', 'intro-purple');
       anims.forEach((a) => a.cancel());
+      retire();
     };
+    // the skip button fades out with the rest, but can't take focus meanwhile
+    const skipBtn = $('[data-intro-skip]');
+    if (skipBtn) skipBtn.inert = true;
     if (skipped) {
       root.classList.add('intro-ui', 'intro-out');
       setTimeout(clear, 380);
@@ -350,7 +364,7 @@ export function createIntro() {
 
   SKIP_ON.forEach((e) => addEventListener(e, skip, { capture: true, passive: true }));
   $('[data-intro-skip]').addEventListener('click', skip);
-  addEventListener('resize', () => { if (planned) bolt.plan(arrow = centers()[1]); });
+  addEventListener('resize', () => { if (planned && !done) bolt.plan(arrow = centers()[1]); });
   const listeners = new Set();
   raf = requestAnimationFrame(tick);
 

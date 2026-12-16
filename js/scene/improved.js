@@ -10,7 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { COLORS, matte, glass, liquid, liquidSurface } from './materials.js';
 import { vesselGeometry, bandGeometry, roundedCylinder } from './shapes.js';
 import { graduationTexture } from './textures.js';
-import { GEO, DECAL_LAYER, buildClip, buildLead, dashTexture } from './apparatus.js';
+import { GEO, DECAL_LAYER, buildClip, buildLead, dashTexture, gasPocket } from './apparatus.js';
 
 // local frame of each electrode: origin at the rod tip, +y up (cm)
 export const IG = {
@@ -111,12 +111,15 @@ function buildImprovedElectrode({ side, clipColor, clipYaw }) {
   colTop.renderOrder = 5;
   tubeGroup.add(column, colTop);
   const colBottom = Fn.neckU + 0.1, colFull = innerTop - 0.2;
+  const gas = gasPocket(rL - 0.01, colFull);
+  tubeGroup.add(gas.group);
   let liquidTop = colFull;
   function setGas(cm) {
     const top = Math.max(colBottom + 0.1, colFull - cm);
     column.position.y = colBottom;
     column.scale.y = top - colBottom;
     colTop.position.y = top;
+    gas.set(top);
     liquidTop = top;
   }
   setGas(0);

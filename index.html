@@ -16,7 +16,7 @@
   <link rel="preload" href="assets/fonts/rubik-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="vendor/three/three.module.js">
+  <link rel="modulepreload" href="vendor/three/three.module.min.js">
   <link rel="stylesheet" href="css/site.css">
   <script>
     // Intro: plays on the first visit and again on every reload (F5, Ctrl+R,
@@ -39,7 +39,7 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "./vendor/three/three.module.js",
+      "three": "./vendor/three/three.module.min.js",
       "three/addons/": "./vendor/three/addons/"
     }
   }
@@ -48,6 +48,7 @@
 <body data-view="experiment">
 
   <!-- First-visit intro (js/intro.js) -->
+  <!-- shown only while it plays; js/intro.js hides it, makes it inert and removes it once it is done or skipped -->
   <div class="intro" data-intro aria-hidden="true">
     <div class="intro-deep">
       <canvas class="intro-fx" data-intro-fx></canvas>
@@ -66,13 +67,15 @@
   <button type="button" class="intro-skip" data-intro-skip>Skip intro</button>
 
   <header class="topnav">
-    <div class="brand">
+    <!-- clicking the 3D scene moves the Tab starting point back here (js/app.js) -->
+    <span class="focus-start" tabindex="-1" data-focus-start></span>
+    <a class="brand" href="#experiment" aria-label="H2 Electrolysis by Johnson To, back to the experiment">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M13.5 2.5 5 13.5h5.5L9 21.5l9-11.5h-5.6z"/></svg>
       </span>
       <span class="brand-name">H<sub>2</sub> Electrolysis</span>
       <span class="brand-by">Johnson To</span>
-    </div>
+    </a>
     <nav class="tabs" aria-label="Sections">
       <a href="#experiment" class="tab" data-tab="experiment" aria-current="page">Experiment</a>
       <a href="#findings" class="tab" data-tab="findings">Findings</a>
@@ -99,19 +102,27 @@
         <button type="button" class="readout-more" data-readout-more aria-expanded="false">More</button></div>
       <div class="cmp" data-cmp hidden>
         <p class="cmp-badge">Predicted, not measured</p>
+        <!-- the fair comparison first: both cells passing my current -->
         <table class="cmp-table">
-          <caption class="sr-only">My setup next to the improved setup at the same voltage</caption>
-          <thead><tr><th scope="col">At <span data-c="V">5.50</span> V</th><th scope="col">Mine</th><th scope="col">Improved</th></tr></thead>
+          <caption class="sr-only">My setup next to the improved setup, both passing the current my setup passes now</caption>
+          <thead><tr><th scope="col">At my <span data-c="I">–</span> A</th><th scope="col">Mine</th><th scope="col">Improved</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Current</th><td><span data-c="I0">–</span><small>A</small></td><td><span data-c="I1">–</span><small>A</small></td></tr>
-            <tr class="extra"><th scope="row">Resistance</th><td><span data-c="R0">–</span><small>Ω</small></td><td><span data-c="R1">–</span><small>Ω</small></td></tr>
-            <tr class="extra"><th scope="row">H<sub>2</sub> rate</th><td><span data-c="rate0">–</span><small>mL/min</small></td><td><span data-c="rate1">–</span><small>mL/min</small></td></tr>
-            <tr><th scope="row">H<sub>2</sub> per run</th><td><span data-c="run0">–</span><small>mL</small></td><td><span data-c="run1">–</span><small>mL</small></td></tr>
-            <tr class="cmp-sub"><th scope="row"><span class="sr-only">Run length and efficiency</span></th><td>60 s, <span data-c="fe0">–</span>%</td><td>3 min, 90%</td></tr>
-            <tr class="extra"><th scope="row">Energy per kg H<sub>2</sub></th><td><span data-c="e0">–</span><small>kWh</small></td><td><span data-c="e1">–</span><small>kWh</small></td></tr>
+            <tr><th scope="row">Voltage needed</th><td><span data-c="V0">–</span><small>V</small></td><td><span data-c="V1">–</span><small>V</small></td></tr>
+            <tr><th scope="row">Energy per kg H<sub>2</sub></th><td><span data-c="e0">–</span><small>kWh</small></td><td><span data-c="e1">–</span><small>kWh</small></td></tr>
+            <tr class="cmp-sub"><th scope="row"><span class="sr-only">Faradaic efficiency used</span></th><td><span data-c="fe0">–</span>% eff.</td><td>90% eff.</td></tr>
           </tbody>
         </table>
-        <p class="cmp-note extra" data-c="same"></p>
+        <p class="cmp-note" data-c="same"></p>
+        <p class="cmp-volt" data-c="volt"></p>
+        <table class="cmp-table cmp-at-v more">
+          <caption class="sr-only">Both cells at the same voltage</caption>
+          <thead><tr><th scope="col">At <span data-c="V">–</span> V</th><th scope="col">Mine</th><th scope="col">Improved</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Resistance</th><td><span data-c="R0">–</span><small>Ω</small></td><td><span data-c="R1">–</span><small>Ω</small></td></tr>
+            <tr><th scope="row">H<sub>2</sub> per run</th><td><span data-c="run0">–</span><small>mL</small></td><td><span data-c="run1">–</span><small>mL</small></td></tr>
+            <tr class="cmp-sub"><th scope="row"><span class="sr-only">Run length</span></th><td>60 s</td><td>3 min</td></tr>
+          </tbody>
+        </table>
         <div class="spark extra">
           <div class="spark-head"><span>Current, logged every 1 s</span><b><span data-c="sparkI">–</span> A</b></div>
           <svg viewBox="0 0 240 46" preserveAspectRatio="none" aria-hidden="true" data-spark>
@@ -127,10 +138,11 @@
         <div class="grp" aria-hidden="true">H<sub>2</sub> in 60 s</div>
         <div class="row sub extra"><dt><span class="pre">H<sub>2</sub> in 60 s, </span>ideal (100%)</dt><dd><span data-r="vol100">–</span><small>mL</small></dd></div>
         <div class="row sub"><dt><span class="pre">H<sub>2</sub> in 60 s, </span><span data-r="feLabel">measured</span> <span data-r="fe">–</span>%</dt><dd><span data-r="volFE">–</span><small>mL</small></dd></div>
-        <div class="row extra"><dt>Voltage efficiency</dt><dd><span data-r="veff">–</span><small>%</small></dd></div>
-        <div class="grp" aria-hidden="true">Energy per kg H<sub>2</sub></div>
-        <div class="row sub extra"><dt><span class="pre">Energy/kg, </span>ideal (100%)</dt><dd><span data-r="e100">–</span><small>kWh</small></dd></div>
-        <div class="row sub extra"><dt><span class="pre">Energy/kg, </span>at 90% eff.</dt><dd><span data-r="e90">–</span><small>kWh</small></dd></div>
+        <!-- behind More on every screen size -->
+        <div class="row extra more"><dt>Voltage efficiency</dt><dd><span data-r="veff">–</span><small>%</small></dd></div>
+        <div class="grp more" aria-hidden="true">Energy per kg H<sub>2</sub></div>
+        <div class="row sub extra more"><dt><span class="pre">Energy/kg, </span>ideal (100%)</dt><dd><span data-r="e100">–</span><small>kWh</small></dd></div>
+        <div class="row sub extra more"><dt><span class="pre">Energy/kg, </span>at 90% eff.</dt><dd><span data-r="e90">–</span><small>kWh</small></dd></div>
       </dl>
       <div class="vscale" data-vscale role="slider" tabindex="0" aria-label="Supply voltage"
            aria-valuemin="0" aria-valuemax="6.5" aria-valuenow="5.5" aria-valuetext="5.50 volts">
@@ -195,7 +207,7 @@
     </div>
     <section class="resultcard card" data-result hidden role="dialog" aria-labelledby="result-title">
       <p class="popup-kicker">Trial result</p>
-      <h2 id="result-title" data-result-title></h2>
+      <h2 id="result-title" tabindex="-1" data-result-title></h2>
       <div class="res-rows" data-result-rows></div>
       <p class="res-note" data-result-note></p>
       <div class="res-actions">
@@ -417,6 +429,7 @@
               <tr><th scope="row">Run length</th><td>60 s</td></tr>
               <tr><th scope="row">Repeats</th><td>3 per voltage, 18 in total</td></tr>
               <tr><th scope="row">Measured</th><td>Cell current; hydrogen volume by water displacement</td></tr>
+              <tr><th scope="row">Volume reading</th><td><span class="f-todo">[TODO: Johnson] Collection tube’s smallest division (mL) and the reading uncertainty (± mL)</span></td></tr>
               <tr><th scope="row">Kept the same</th><td>Electrolyte volume, run length, electrode material</td></tr>
             </tbody>
           </table>
@@ -541,7 +554,7 @@
 
         <h3>Assumptions</h3>
         <ul>
-          <li>20 °C, so <i>E</i><sub>rev</sub> = 1.233 V and <i>V</i><sub>m</sub> = 24.0 L/mol.</li>
+          <li>20 °C, so <i>E</i><sub>rev</sub> = 1.233 V and <i>V</i><sub>m</sub> = 24.0 L/mol. <span class="f-todo">[TODO: Johnson] Did you record the temperature? If not, this says “I didn’t record the temperature; the model assumes 20 °C.”</span></li>
           <li>Bare 6 mm rods, 50 mm under the liquid and 38 mm apart. Tubes and clips aren’t modeled.</li>
           <li>Butler–Volmer kinetics with <i>α</i> = 0.5 (116 mV per decade) and the same <i>j</i><sub>0</sub> at both rods.</li>
           <li>Resistance of two parallel rods in a large bath, with conductivity from an extended Onsager equation.</li>
@@ -562,7 +575,7 @@
               <tr><th scope="row">Gas escaping at high current</th><td>Bubbles escaped past the tube at 6.0 and 6.5 V. This explains the drop in efficiency above 5.5 V.</td><td>A wider tube, or a funnel over each rod feeding the tube.</td></tr>
               <tr><th scope="row">A fixed loss in every run</th><td>The −0.073 mL intercept: hydrogen dissolving and bubbles sticking to the rod. About 18% of the predicted yield at 4.0 V and 5% at 6.5 V.</td><td>Runs of 3 to 5 minutes, so the fixed loss is a small share.</td></tr>
               <tr><th scope="row">Rod spacing set by hand</th><td>The gap changed between runs. A smaller gap lowers resistance and raised the current, part of the 5–16% spread between repeats.</td><td>A holder that keeps the gap constant.</td></tr>
-              <tr><th scope="row">Reading small volumes</th><td>13 of 18 runs collected under 1 mL, so a fixed reading error is a large relative error.</td><td>Longer runs, for several mL of gas each.</td></tr>
+              <tr><th scope="row">Reading small volumes</th><td>13 of 18 runs collected under 1 mL, so a fixed reading error of <span class="f-todo">[TODO: Johnson] ± mL</span> is a large relative error.</td><td>Longer runs, for several mL of gas each.</td></tr>
               <tr><th scope="row">One current reading per run</th><td>Charge came from a single reading, so any drift during the run is missed.</td><td>Log current every second and integrate it.</td></tr>
             </tbody>
           </table>
@@ -578,8 +591,12 @@
           <li>Put a wide funnel over each rod, so fast bubbles can’t escape.</li>
           <li>Run for 3 to 5 minutes, for several mL of gas per run.</li>
           <li>Log current every second instead of reading it once.</li>
+          <li class="f-todo">[TODO: Johnson] Oxygen. If you didn’t record the O<sub>2</sub> volumes, this becomes “Measure the oxygen volume too, to check the 2:1 ratio.” If you did, a short H<sub>2</sub>:O<sub>2</sub> result goes in section 3 instead.</li>
         </ol>
         <p>The Experiment tab has a model of this improved setup next to mine.</p>
+
+        <h3>What I learned</h3>
+        <p class="f-todo">[TODO: Johnson] Three to five sentences in your own words on what you learned. Send me the points and I’ll write them up for you to check.</p>
 
         <h3>What I did</h3>
         <p>I designed and ran the experiment, wrote the analysis script in Python (pandas), fit the electrochemical model (Butler–Volmer kinetics plus ohmic drop), worked through the error analysis, and built this site with Three.js and Plotly.</p>

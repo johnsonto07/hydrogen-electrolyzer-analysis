@@ -85,7 +85,9 @@ button{font:inherit;color:inherit}
 }
 .topnav > *{pointer-events:auto}
 body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px solid var(--f-rule)}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;justify-self:start;color:inherit;text-decoration:none;border-radius:12px}
+.brand:focus-visible{outline-offset:4px}
+.focus-start{position:absolute;width:1px;height:1px;overflow:hidden;outline:none}
 .brand-mark{
   width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
   background:var(--plum);border:1px solid var(--line);
@@ -128,9 +130,12 @@ body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px soli
 }
 .readout-head .dot{width:7px;height:7px;border-radius:50%;background:var(--lav);opacity:.85}
 .readout-more{
-  display:none;margin-left:auto;padding:3px 10px;border:1px solid var(--line);border-radius:99px;
+  display:inline-block;margin-left:auto;padding:3px 10px;border:1px solid var(--line);border-radius:99px;
   background:transparent;color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:none;cursor:pointer;
 }
+/* the shorter card: More shows voltage efficiency and energy per kg (and on phones the rest) */
+.readout:not(.is-open) .more{display:none}
+.readout.is-open{max-height:calc(100vh - var(--nav-h) - 100px);overflow:auto}
 .readout dl{margin:0}
 .readout .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0}
 .readout dt{color:var(--muted);font-size:13.5px}
@@ -187,7 +192,7 @@ body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px soli
 .controlbar{
   position:absolute;left:50%;bottom:max(18px, env(safe-area-inset-bottom));transform:translateX(-50%);
   display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;z-index:10;
-  white-space:nowrap;
+  white-space:nowrap;transition:left .45s var(--ease);
 }
 .btn{
   display:inline-flex;align-items:center;gap:7px;border:0;cursor:pointer;
@@ -275,10 +280,17 @@ body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px soli
 .learn-tab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:500;letter-spacing:.02em}
 .learn-tab svg{width:15px;height:15px;fill:none;stroke:var(--lav);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.learn-open .learn-tab{opacity:0;pointer-events:none;transform:translate(10px, -50%)}
+/* While the panel is open, the control bar and toasts move into the space to
+   its left, so Run stays visible; js/app.js drops the hint when it doesn't fit. */
+@media (min-width: 761px){
+  body.learn-open .controlbar,body.learn-open .toast{left:calc((100% - var(--learn-w) - 10px) / 2)}
+  .controlbar.is-tight .hint{display:none}
+}
 
+.view-experiment{--learn-w:min(420px, calc(100vw - 20px))}
 .learn{
   position:absolute;z-index:35;top:calc(var(--nav-h) + 8px);right:10px;bottom:10px;
-  width:min(420px, calc(100vw - 20px));display:flex;flex-direction:column;
+  width:var(--learn-w);display:flex;flex-direction:column;
   background:rgba(30, 23, 42, .96);padding:18px 0 0;
   transform:translateX(calc(100% + 16px));visibility:hidden;
   transition:transform .45s var(--ease), visibility 0s linear .45s;
@@ -359,6 +371,9 @@ body[data-mode="improved"] .readout .readout-note{display:none}
 .cmp-table .cmp-sub td{font-family:var(--ui);font-size:11px;color:var(--faint);padding-top:0}
 .cmp-note{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--muted)}
 .cmp-note b{color:var(--ink);font-weight:500}
+.cmp-volt{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--faint)}
+.cmp-volt b{color:var(--muted);font-weight:500;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.cmp-at-v{margin-top:6px}
 .spark{margin:10px 0 2px;padding:8px 10px 6px;border-radius:12px;background:rgba(15, 11, 22, .4);border:1px solid var(--line)}
 .spark-head,.spark-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
 .spark-head b{font-family:var(--mono);font-weight:500;color:var(--lav-soft)}
@@ -377,7 +392,7 @@ body[data-mode="improved"] .readout .readout-note{display:none}
 .btn-primary:disabled{opacity:.5;cursor:default}
 
 .trialcard{
-  position:absolute;top:calc(var(--nav-h) + 14px);left:50%;z-index:12;
+  position:absolute;top:calc(var(--nav-h) + 14px);left:var(--scene-cx, 50%);z-index:12;
   width:min(380px, calc(100vw - 24px));padding:13px 18px 12px;
   opacity:0;transform:translate(-50%, -6px);
   transition:opacity .3s var(--ease), transform .3s var(--ease);
@@ -419,14 +434,14 @@ body[data-mode="improved"] .readout .readout-note{display:none}
 .tlabel.is-o2{color:var(--muted)}
 
 .resultcard{
-  position:absolute;top:calc(var(--nav-h) + 14px);left:50%;z-index:24;
+  position:absolute;top:calc(var(--nav-h) + 14px);left:var(--scene-cx, 50%);z-index:24;
   width:min(400px, calc(100vw - 24px));padding:18px 20px 16px;
   background:rgba(33, 26, 46, .95);
   opacity:0;transform:translate(-50%, 8px) scale(.98);
   transition:opacity .3s var(--ease), transform .3s var(--ease);
 }
 .resultcard.is-on{opacity:1;transform:translate(-50%, 0)}
-.resultcard h2{margin:0 0 12px;font-family:var(--display);font-weight:800;letter-spacing:-.03em;font-size:24px}
+.resultcard h2{margin:0 0 12px;font-family:var(--display);font-weight:800;letter-spacing:-.03em;font-size:24px;outline:none}
 .res-row{margin:0 0 11px}
 .res-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13.5px;color:var(--muted)}
 .res-top b{font-family:var(--mono);font-weight:600;font-size:15px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -447,7 +462,7 @@ body[data-mode="improved"] .readout .readout-note{display:none}
   transform:translate(-50%, 6px);opacity:0;pointer-events:none;
   padding:8px 14px;border-radius:99px;font-size:13px;color:var(--ink);white-space:nowrap;
   background:rgba(33, 26, 46, .92);border:1px solid var(--line-strong);
-  transition:opacity .25s var(--ease), transform .25s var(--ease);
+  transition:opacity .25s var(--ease), transform .25s var(--ease), left .45s var(--ease);
 }
 .toast.is-on{opacity:1;transform:translate(-50%, 0)}
 
@@ -489,6 +504,9 @@ body[data-view="findings"]::before{display:none}
 .view-findings a{color:var(--f-accent);text-decoration-thickness:1px;text-underline-offset:3px}
 .view-findings a:hover{color:var(--f-accent-hover)}
 .view-findings :focus-visible{outline-color:var(--f-accent);border-radius:2px}
+/* placeholders that still need Johnson's input; none may remain when this goes live */
+.f-todo{background:rgba(232,190,80,.14);outline:1px dashed #e0b84a;outline-offset:1px;color:#f1d68e;font-style:normal}
+li.f-todo::marker{color:#e0b84a}
 .view-findings sub,.view-findings sup{font-size:.72em;line-height:0}
 .view-findings sub{vertical-align:sub}
 
@@ -714,8 +732,14 @@ html.intro-on.intro-ui .learn-tab{animation-name:intro-ui-side;animation-delay:.
   .tab{padding:6px 14px;font-size:14px}
   .topnav{grid-template-columns:auto 1fr auto}
   .icon-btn{width:34px;height:34px}
-  .learn-tab{top:40%;padding:12px 5px 13px 6px}
-  .learn-tab span{font-size:12px}
+  /* a small pill under the nav, so it doesn't sit on the scene */
+  .learn-tab{
+    top:calc(var(--nav-h) + 6px);right:12px;transform:none;flex-direction:row;gap:5px;
+    padding:6px 13px 6px 9px;border-right:1px solid var(--line);border-radius:999px;
+  }
+  .learn-tab span{writing-mode:horizontal-tb;transform:none;font-size:12.5px}
+  .learn-tab svg{width:14px;height:14px}
+  body.learn-open .learn-tab{transform:translateY(-6px)}
   body:has(.readout.is-open) .learn-tab{opacity:0;pointer-events:none}
   .learn{top:calc(var(--nav-h) + 4px);right:0;bottom:0;width:100vw;border-radius:18px 18px 0 0;border-bottom:0}
   .learn-body{padding-bottom:max(28px, env(safe-area-inset-bottom))}
@@ -732,10 +756,8 @@ html.intro-on.intro-ui .learn-tab{animation-name:intro-ui-side;animation-delay:.
   .readout dd small{font-size:10px;margin-left:3px}
   .readout-head{margin-bottom:6px;font-size:10.5px}
   .vscale{margin-top:8px;padding-top:6px}
-  .readout-more{display:inline-block}
   .readout:not(.is-open) .extra,.readout:not(.is-open) .readout-note{display:none}
   .setup{margin-top:8px;padding-top:6px}
-  .readout.is-open{max-height:calc(100vh - var(--nav-h) - 100px);overflow:auto}
   .readout-note{min-height:0;font-size:11px;margin-top:3px}
   .hint{display:none}
   .controlbar .btn-label,.seg-long{display:none}

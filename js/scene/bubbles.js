@@ -4,13 +4,18 @@
 //
 // Rates follow the model current: 2 electrons per H2 and 4 per O2, so the
 // cathode (black clip, −) makes twice as many bubbles as the anode (red clip, +).
+// The rate is kept low on purpose: the gas collected shows as the pocket at the
+// top of each tube (apparatus.js gasPocket), and a crowd of bubbles would read
+// as a tube already full of gas. With reduced motion there are fewer, slower
+// bubbles and no wobble.
 // Below about 3.1 V the current is tiny and there are essentially no bubbles.
 // Above 5.5 V a share of the bubbles from the bottom of the rod drift outward
 // and escape past the tube mouth to the beaker surface (gas that never gets measured).
 import * as THREE from 'three';
 import { GEO, levelY } from './apparatus.js';
 
-const BUBBLES_PER_AMP_H2 = 300;   // bubbles per second per amp on the cathode (visual scale)
+const BUBBLES_PER_AMP_H2 = 70;    // bubbles per second per amp on the cathode (visual scale)
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function bubbleMaterial() {
@@ -98,7 +103,7 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
       } else if (b.mode === 1) {
         b.s = 1;
         if (!b.escape) {
-          b.y += b.speed * dt;
+          b.y += b.speed * dt * (reduceMotion.matches ? 0.6 : 1);
           // stay in the gap between rod and tube wall
           const rad = Math.hypot(b.x, b.z);
           const lo = rodR + b.r;
@@ -129,7 +134,7 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
     // write instances, with a little side-to-side wobble while rising
     for (let i = 0; i < n; i++) {
       const b = L[i];
-      const w = b.mode === 1 ? b.wob : 0;
+      const w = b.mode === 1 && !reduceMotion.matches ? b.wob : 0;
       const ph = time * b.wf + b.ph;
       pos.set(b.x + Math.sin(ph) * w, b.y, b.z + Math.cos(ph * 0.8) * w);
       const s = b.r * b.s;
@@ -154,7 +159,7 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
       const immersed = (surfaceY - GEO.rodBaseY) / Math.cos(GEO.rod.tilt);
       for (const set of sets) {
         set.upLocal.set(0, 1, 0).applyQuaternion(qi.copy(set.frame.quaternion).invert());
-        const rate = set.perAmp * I * gate;
+        const rate = set.perAmp * I * gate * (reduceMotion.matches ? 0.4 : 1);
         set.acc += rate * dt * (0.4 + Math.random() * 1.2);   // uneven, like real nucleation
         while (set.acc >= 1) { set.acc -= 1; spawn(set, escapeShare, immersed); }
         step(set, dt, surfaceY);

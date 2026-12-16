@@ -76,6 +76,9 @@ export function createExperimentScene(canvas, ui) {
   const red = buildLead(redPoints(tailOf(anode), 0), COLORS.wireRed);
   scene.add(black, red);
 
+  // the home view fits all of these into the free part of the screen (stage.js)
+  st.setFitObjects([supply, beaker, cathode, anode, small, bag, black, red]);
+
   // the improved setup, hidden until the toggle asks for it
   const improved = createImprovedSetup({ scene, beaker, supply, mine: { cathode, anode, black, red } });
   const shownLevel = () => improved.levelFor(State.get().levelMl);
@@ -170,6 +173,9 @@ export function createExperimentScene(canvas, ui) {
   addEventListener('resize', onResize);
   st.setFrame(ui.sceneFrame);
   st.placeHome();
+  // Opened on the Findings tab, the canvas and the cards have no size yet, so
+  // the framing waits until the Experiment tab is first shown (see resume).
+  let framed = canvas.clientWidth > 0;
 
   // shadows only need recomputing when something moves
   renderer.shadowMap.autoUpdate = false;
@@ -203,6 +209,17 @@ export function createExperimentScene(canvas, ui) {
 
   // --- trial visuals: gas in the tubes, the predicted line, label anchors ---
   const T = GEO.tube;
+  // In the trial close-up the big beaker's mL labels are huge and run across the
+  // tubes and the red lead, so they fade to a quarter while the camera is in
+  // (the tubes keep their own scales); they come back as it pulls out.
+  const gradMat = beaker.userData.parts.grad.material;
+  let gradTo = 1;
+  tickersAdd((dt) => {
+    const o = gradMat.opacity;
+    if (o === gradTo) return;
+    const next = st.reduceMotion.matches ? gradTo : o + (gradTo - o) * (1 - Math.exp(-dt / 0.25));
+    gradMat.opacity = Math.abs(next - gradTo) < 0.005 ? gradTo : next;
+  });
   const TRIAL_POLAR = 1.3;   // the trial close-up looks down at the tube tops a little less steeply than home
   // the pair of electrodes in use: mine, or the improved ones
   const act = () => (State.get().mode === 'improved'
@@ -233,7 +250,7 @@ export function createExperimentScene(canvas, ui) {
     // a close view of the tops of both tubes, where the gas collects
     focus() {
       st.holdOrbit('trial', true);
-      st.setFrontPolar(TRIAL_POLAR);
+      st.setFront(TRIAL_POLAR, 0);
       scene.updateMatrixWorld(true);
       const [cP, aP] = act();
       const big = !!cP.capacityMl;     // the improved tubes are taller and fill further down
@@ -248,8 +265,17 @@ export function createExperimentScene(canvas, ui) {
       const dist = Math.max(controls.minDistance, Math.max(halfW / (tanH * camera.aspect), halfH / tanH));
       const pos = new THREE.Vector3().setFromSpherical(new THREE.Spherical(dist, TRIAL_POLAR, 0)).add(tgt);
       flyTo(tgt, pos, 1.3);
+      gradTo = 0.25;
     },
-    release() { st.holdOrbit('trial', false); st.setFrontPolar(null); },
+    // the trial view is over: pull back out to the starting view, and the
+    // beaker labels come back as the camera leaves the tubes
+    release() {
+      st.holdOrbit('trial', false);
+      st.setFront(null);
+      const h = st.homeView();
+      flyTo(h.target, h.position, 1.2);
+      gradTo = 1;
+    },
   };
 
   return {
@@ -274,10 +300,13 @@ export function createExperimentScene(canvas, ui) {
     get smallMl() { return pour.smallMl; },
     get pourPhase() { return pour.phase; },
     resetSetup() { pour.reset(); },
-    resetView() { flyTo(st.homeTarget(), st.homePosition()); },
+    resetView() { const h = st.homeView(); flyTo(h.target, h.position); gradTo = 1; },
     addTicker: (f) => tickers.add(f),
     removeTicker: (f) => tickers.delete(f),
     pause() { running = false; renderer.setAnimationLoop(null); },
-    resume() { if (!running) { running = true; timer.update(); renderer.setAnimationLoop(frame); } },
+    resume() {
+      if (!framed && canvas.clientWidth > 0) { framed = true; st.resize(); st.placeHome(); }
+      if (!running) { running = true; timer.update(); renderer.setAnimationLoop(frame); }
+    },
   };
 }
