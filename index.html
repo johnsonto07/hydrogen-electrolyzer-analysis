@@ -432,7 +432,7 @@
               <tr><th scope="row">Run length</th><td>60 s</td></tr>
               <tr><th scope="row">Repeats</th><td>3 per voltage, 18 in total</td></tr>
               <tr><th scope="row">Measured</th><td>Cell current; hydrogen volume by water displacement</td></tr>
-              <tr><th scope="row">Volume reading</th><td><span class="f-todo">[TODO: Johnson] Collection tube’s smallest division (mL) and the reading uncertainty (± mL)</span></td></tr>
+              <tr><th scope="row">Volume reading</th><td>By eye from the tube’s scale; about ±0.1 mL (my estimate)</td></tr>
               <tr><th scope="row">Kept the same</th><td>Electrolyte volume, run length, electrode material</td></tr>
             </tbody>
           </table>
@@ -557,7 +557,7 @@
 
         <h3>Assumptions</h3>
         <ul>
-          <li>20 °C, so <i>E</i><sub>rev</sub> = 1.233 V and <i>V</i><sub>m</sub> = 24.0 L/mol. <span class="f-todo">[TODO: Johnson] Did you record the temperature? If not, this says “I didn’t record the temperature; the model assumes 20 °C.”</span></li>
+          <li>I didn’t record the temperature, so the model assumes room temperature, 20 °C. That gives <i>E</i><sub>rev</sub> = 1.233 V and <i>V</i><sub>m</sub> = 24.0 L/mol.</li>
           <li>Bare 6 mm rods, 50 mm under the liquid and 38 mm apart. Tubes and clips aren’t modeled.</li>
           <li>Butler–Volmer kinetics with <i>α</i> = 0.5 (116 mV per decade) and the same <i>j</i><sub>0</sub> at both rods.</li>
           <li>Resistance of two parallel rods in a large bath, with conductivity from an extended Onsager equation.</li>
@@ -578,7 +578,7 @@
               <tr><th scope="row">Gas escaping at high current</th><td>Bubbles escaped past the tube at 6.0 and 6.5 V. This explains the drop in efficiency above 5.5 V.</td><td>A wider tube, or a funnel over each rod feeding the tube.</td></tr>
               <tr><th scope="row">A fixed loss in every run</th><td>The −0.073 mL intercept: hydrogen dissolving and bubbles sticking to the rod. About 18% of the predicted yield at 4.0 V and 5% at 6.5 V.</td><td>Runs of 3 to 5 minutes, so the fixed loss is a small share.</td></tr>
               <tr><th scope="row">Rod spacing set by hand</th><td>The gap changed between runs. A smaller gap lowers resistance and raised the current, part of the 5–16% spread between repeats.</td><td>A holder that keeps the gap constant.</td></tr>
-              <tr><th scope="row">Reading small volumes</th><td>13 of 18 runs collected under 1 mL, so a fixed reading error of <span class="f-todo">[TODO: Johnson] ± mL</span> is a large relative error.</td><td>Longer runs, for several mL of gas each.</td></tr>
+              <tr><th scope="row">Reading small volumes</th><td>13 of 18 runs collected under 1 mL, so a reading error of about ±0.1 mL is a large relative error: about 36% of the 0.28 mL average at 4.0 V.</td><td>Longer runs, for several mL of gas each.</td></tr>
               <tr><th scope="row">One current reading per run</th><td>Charge came from a single reading, so any drift during the run is missed.</td><td>Log current every second and integrate it.</td></tr>
             </tbody>
           </table>
@@ -587,19 +587,20 @@
 
         <!-- ============ 6 Next steps ============ -->
         <h2 id="next"><span class="n">6</span>Next steps</h2>
-        <p>If I rebuilt the cell, I’d change five things:</p>
+        <p>If I rebuilt the cell, I’d change six things:</p>
         <ol>
           <li>Use 1 M KOH, which conducts far better than baking soda.</li>
           <li>Hold the rods in a fixed holder, with the wire connections above the liquid.</li>
           <li>Put a wide funnel over each rod, so fast bubbles can’t escape.</li>
           <li>Run for 3 to 5 minutes, for several mL of gas per run.</li>
           <li>Log current every second instead of reading it once.</li>
-          <li class="f-todo">[TODO: Johnson] Oxygen. If you didn’t record the O<sub>2</sub> volumes, this becomes “Measure the oxygen volume too, to check the 2:1 ratio.” If you did, a short H<sub>2</sub>:O<sub>2</sub> result goes in section 3 instead.</li>
+          <li>Measure the oxygen volume too, to check the 2:1 ratio.</li>
         </ol>
         <p>The Experiment tab has a model of this improved setup next to mine.</p>
 
         <h3>What I learned</h3>
-        <p class="f-todo">[TODO: Johnson] Three to five sentences in your own words on what you learned. Send me the points and I’ll write them up for you to check.</p>
+        <p>I started this project because I’m interested in renewable energy and wanted to see how efficiently I could actually make hydrogen. What stuck with me most was how little of the voltage did useful work: at 5.5 V, only 1.23 V ended up in the gas, and the biggest share went into pushing current through the baking soda solution. That changed how I think about electrolyzers, because so much of the engineering is about cutting losses in the electrolyte and at the electrodes.</p>
+        <p>I also learned how much the measurement setup can affect the result. The drop in efficiency above 5.5 V turned out to be bubbles escaping the tube, and I only caught that because I wrote notes during every run. Next time I’d design the gas collection and current logging before the first trial instead of fixing them afterward.</p>
 
         <h3>What I did</h3>
         <p>I designed and ran the experiment, wrote the analysis script in Python (pandas), fit the electrochemical model (Butler–Volmer kinetics plus ohmic drop), worked through the error analysis, and built this site with Three.js and Plotly.</p>

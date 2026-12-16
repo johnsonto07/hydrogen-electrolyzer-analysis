@@ -505,8 +505,6 @@ body[data-view="findings"]::before{display:none}
 .view-findings a:hover{color:var(--f-accent-hover)}
 .view-findings :focus-visible{outline-color:var(--f-accent);border-radius:2px}
 /* placeholders that still need Johnson's input; none may remain when this goes live */
-.f-todo{background:rgba(232,190,80,.14);outline:1px dashed #e0b84a;outline-offset:1px;color:#f1d68e;font-style:normal}
-li.f-todo::marker{color:#e0b84a}
 .view-findings sub,.view-findings sup{font-size:.72em;line-height:0}
 .view-findings sub{vertical-align:sub}
 
