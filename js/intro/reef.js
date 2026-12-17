@@ -235,7 +235,7 @@ function skyDome(shared) {
         vec3 col = mix(uFogLow, uFogTop, clamp(d.y * 1.4 + 0.55, 0.0, 1.0));
         col = mix(col, uFogLow * 0.55, smoothstep(-0.05, -0.6, d.y));
         float s = max(dot(d, uSunDir), 0.0);
-        col += vec3(0.4, 0.85, 1.0) * (pow(s, 6.0) * 0.28 + pow(s, 40.0) * 0.45);
+        col += vec3(0.3, 0.85, 1.0) * (pow(s, 5.0) * 0.4 + pow(s, 40.0) * 0.45);
         col = mix(col, uHazeColor, uHaze);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -377,7 +377,7 @@ export function createReef({ quality = 'high' } = {}) {
   displace(sand, (p) => {
     p.y = (noise3(p.x * 0.08, 0, p.z * 0.08) - 0.5) * 1.6 + Math.sin(p.x * 1.3 + p.z * 0.4) * 0.05;
   });
-  paint(sand, (p, n, c) => c.copy(C(0x4c62c8)).lerp(C(0x8c9ce4), 0.5 + (noise3(p.x * 0.3, 1, p.z * 0.3) - 0.5)));
+  paint(sand, (p, n, c) => c.copy(C(0x3a50bc)).lerp(C(0x7a8ce0), 0.5 + (noise3(p.x * 0.3, 1, p.z * 0.3) - 0.5)));
   withSway(sand);
   const sandMesh = new THREE.Mesh(sand, mat({ caustic: 1.9 }));
   sandMesh.position.y = -0.3;

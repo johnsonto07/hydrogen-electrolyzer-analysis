@@ -10,8 +10,9 @@ export const PostShader = {
     tDiffuse: { value: null },
     uTime: { value: 0 }, uRays: { value: 0 }, uAspect: { value: 1.6 },
     uSun: { value: new THREE.Vector2(0.84, 1.12) },
-    uRayColor: { value: new THREE.Color(0.32, 0.78, 1.0) },
+    uRayColor: { value: new THREE.Color(0.22, 0.82, 0.96) },
     uVignette: { value: 0.55 },
+    uGrade: { value: 0 },
     uTint: { value: 0 }, uTintColor: { value: new THREE.Color(0.55, 0.42, 0.95) },
     uFade: { value: 0 }, uFadeColor: { value: new THREE.Color(0.02, 0.015, 0.035) },
     uRipples: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
@@ -19,7 +20,7 @@ export const PostShader = {
   vertexShader: VERT,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float uTime, uRays, uAspect, uVignette, uTint, uFade;
+    uniform float uTime, uRays, uAspect, uVignette, uTint, uFade, uGrade;
     uniform vec2 uSun;
     uniform vec3 uRayColor, uTintColor, uFadeColor;
     uniform vec4 uRipples[4];
@@ -55,6 +56,16 @@ export const PostShader = {
         col += uRayColor * (rays * fall * 0.9 + exp(-r * 2.6) * 0.12) * uRays;
       }
       vec2 vv = uv - 0.5;
+      if (uGrade > 0.0) {
+        // reef grade: more saturation and contrast, corners sink into cobalt
+        float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        vec3 g = max(mix(vec3(l), col, 1.0 + 0.2 * uGrade), 0.0);
+        g = 0.2 * pow(g / 0.2, vec3(1.0 + 0.16 * uGrade));
+        float edge = smoothstep(0.22, 0.78, length(vv * vec2(1.0, 1.2)));
+        g = mix(g, g * vec3(0.25, 0.5, 0.85), edge * 0.8 * uGrade);
+        g *= 1.0 - 0.2 * uGrade;
+        col = g;
+      }
       col *= 1.0 - dot(vv, vv) * uVignette;
       col = mix(col, col * uTintColor * 1.55 + uTintColor * 0.1, uTint);
       col = mix(col, uFadeColor, uFade);

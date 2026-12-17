@@ -130,8 +130,8 @@ export const REEF_UNIFORMS = () => ({
   uSun: { value: new THREE.Color(0xf2fbff) },
   uRim: { value: new THREE.Color(0x6fe3ff) },
   uCausticColor: { value: new THREE.Color(0xc9f4ff) },
-  uFogTop: { value: new THREE.Color(0x1660ea) },
-  uFogLow: { value: new THREE.Color(0x0c1f98) },
+  uFogTop: { value: new THREE.Color(0x0a62d0) },
+  uFogLow: { value: new THREE.Color(0x0a2a90) },
   uFogDensity: { value: 0.026 },
   uFogStart: { value: 6 },
   uHaze: { value: 0 },          // the dive: everything melts into open-water blue

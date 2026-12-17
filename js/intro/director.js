@@ -535,6 +535,7 @@ export async function createDirector({ stage = null, canvas, hudEl, quality = 'h
     // screen effects
     P.uTime.value = clock;
     P.uRays.value = !seq ? 1 : t < 4.4 ? lerp(1, 0.45, span(t, 2.5, 4.3)) : 0.45 * (1 - span(t, 16.2, 17.0)) * (1 - 0.5 * span(t, 10.1, 11.2) + 0.5 * span(t, 11.6, 12.4));
+    P.uGrade.value = !seq ? 1 : 1 - smoother(span(t, 1.2, 3.4));
     P.uVignette.value = !seq ? 0.55 : t < TL.swap ? 0.9 : 0.9 * (1 - smoother(span(t, 17, 20.3)));
     for (let i = 0; i < 4; i++) {
       const r = ripples[i];
