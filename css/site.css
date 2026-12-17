@@ -657,69 +657,163 @@ body[data-view="findings"]::before{display:none}
   .f-article .f-vb-title{font-size:14px}
 }
 
-/* ---------- First-visit intro (blue until the strike) ---------- */
+/* ---------- First-visit intro (js/intro.js, js/intro/) ---------- */
+/* The 3D is drawn on the scene canvas under this layer. Until its first frame
+   the layer shows a plain reef-blue gradient, so the title never sits on black. */
 .intro,.intro-skip{display:none}
 html.intro-on .intro{
-  display:block;position:fixed;inset:0;z-index:200;overflow:hidden;
-  transition:opacity .3s ease;
+  display:block;position:fixed;inset:0;z-index:200;overflow:hidden;color:#fff;
+  -webkit-tap-highlight-color:transparent;touch-action:none;
 }
+html.intro-on .intro::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 55% at 74% 0%, rgba(140,230,255,.55), transparent 70%),
+    linear-gradient(180deg, #1a7ff0 0%, #1453d6 45%, #102e9e 100%);
+  transition:opacity .6s ease;
+}
+html.intro-live .intro::before{opacity:0}
+html.intro-ui .intro{pointer-events:none}
+
+/* title on the left, Dive in on the right */
+.intro-hero{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:0 max(28px, 7.2vw) 4vh max(24px, 6.4vw);pointer-events:none;
+}
+.intro-title{
+  margin:0;font-family:"Manrope", system-ui, sans-serif;font-weight:800;
+  font-size:clamp(40px, 5.6vw, 104px);line-height:1.02;letter-spacing:-.035em;
+  text-shadow:0 2px 24px rgba(8,30,100,.35);
+  transition:transform .9s cubic-bezier(.55,0,.3,1), opacity .7s ease, filter .7s ease;
+}
+.intro-title .rise{display:block;clip-path:inset(-.2em -.1em -.25em -.1em)}
+.intro-title .rise > span{display:inline-block;animation:intro-rise .95s cubic-bezier(.2,.7,.2,1) backwards}
+.intro-title .rise + .rise > span{animation-delay:.09s}
+@keyframes intro-rise{from{transform:translateY(118%)}to{transform:none}}
+.intro-dive{
+  pointer-events:auto;flex:none;display:inline-flex;align-items:center;gap:12px;
+  padding:9px 9px 9px 22px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.42);
+  background:linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,.1));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 30px rgba(6,24,90,.28);
+  backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);
+  color:#fff;font:600 17px/1 "Rubik", system-ui, sans-serif;letter-spacing:.005em;
+  animation:intro-fade .8s .35s ease backwards;
+  transition:transform .8s cubic-bezier(.55,0,.3,1), opacity .5s ease, background .2s ease, box-shadow .2s ease;
+}
+.intro-dive svg{
+  width:36px;height:36px;padding:8px;border-radius:50%;box-sizing:border-box;
+  background:rgba(255,255,255,.92);fill:none;stroke:#1d4fd0;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .25s cubic-bezier(.2,.7,.2,1);
+}
+.intro-dive:hover{background:linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.16))}
+.intro-dive:hover svg{transform:translateX(3px)}
+.intro-dive:active{transform:scale(.97)}
+.intro-dive:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.intro-dive:disabled{cursor:progress}
+.intro-dive:disabled svg{opacity:.5}
+@keyframes intro-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* Dive in: the title slides off left, the button off right */
+html.intro-seq .intro-title{transform:translateX(-38vw);opacity:0;filter:blur(6px)}
+html.intro-seq .intro-dive{transform:translateX(30vw);opacity:0;pointer-events:none}
+
 html.intro-on .intro-skip{
-  display:inline-flex;align-items:center;position:fixed;z-index:210;
+  display:inline-flex;align-items:center;position:fixed;z-index:230;
   right:max(20px, env(safe-area-inset-right));bottom:max(20px, env(safe-area-inset-bottom));
-  padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.32);
-  background:rgba(255,255,255,.08);color:rgba(255,255,255,.92);
+  padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.34);
+  background:rgba(255,255,255,.1);color:rgba(255,255,255,.94);
   font:500 13.5px/1.2 "Rubik", system-ui, sans-serif;letter-spacing:.01em;cursor:pointer;
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   transition:opacity .3s ease, background .2s ease;
 }
-html.intro-on .intro-skip:hover{background:rgba(255,255,255,.16)}
+html.intro-on .intro-skip:hover{background:rgba(255,255,255,.18)}
 html.intro-on .intro-skip:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.intro-deep,.intro-greet,.intro-flash,.intro-fx{position:absolute;inset:0}
-.intro-deep{
-  display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(ellipse 75% 85% at 50% 50%, #15306a 0%, #0d1d45 62%, #08122c 100%);
+html.intro-ui .intro-skip{opacity:0;pointer-events:none}
+
+/* skip: a quick dip through the lab's background */
+.intro-veil{
+  position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:linear-gradient(180deg, #1f1630 0%, #171024 55%, #0f0b16 100%);
+  transition:opacity .16s ease;
 }
-.intro-greet{overflow:hidden}
-.intro-greet-in{
-  position:absolute;inset:0;display:flex;align-items:center;color:#fff;
-  background:radial-gradient(ellipse 80% 90% at 50% 50%, #2b5bd0 0%, #1d45a8 60%, #163785 100%);
+html.intro-out .intro-veil{opacity:1}
+html.intro-out .intro-hero,html.intro-out .intro-hud{opacity:0}
+html.intro-reveal .intro-veil{opacity:0;transition-duration:.34s}
+
+/* labels, leaders, brackets, ruler and formula (js/intro/hud.js) */
+.intro-hud{position:absolute;inset:0;pointer-events:none;font-family:"Manrope", system-ui, sans-serif}
+.ih-svg{position:absolute;left:0;top:0;overflow:visible}
+.ih-leader{fill:none;stroke:rgba(255,255,255,.9);stroke-width:1.1;stroke-linecap:round}
+.ih-dot{fill:#fff}
+.ih-dash{stroke:rgba(255,255,255,.78);stroke-width:1.1;stroke-dasharray:2.5 4;stroke-linecap:round}
+.ih-arc{fill:none;stroke:rgba(255,255,255,.9);stroke-width:1.1;stroke-dasharray:2.5 3.5}
+.ih-bracket{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.3}
+.ih-svg *{opacity:0}
+.ih-label,.ih-angle,.ih-pill{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;will-change:transform,opacity}
+.ih-label{
+  font-weight:600;font-size:clamp(15px, 1.5vw, 25px);letter-spacing:-.01em;line-height:1;
+  text-shadow:0 1px 14px rgba(10,20,80,.45);
 }
-.intro-greet p{
-  margin:0;padding:0 24px 0 max(24px, 9.6vw);
-  font-family:"Manrope", system-ui, sans-serif;font-weight:800;
-  font-size:min(112px, 11.2vw);line-height:1;letter-spacing:-.035em;
+.ih-ch{display:inline-block}
+.ih-label sub{font-size:.6em;vertical-align:-.28em;line-height:0}
+.ih-angle{font:500 clamp(11px, .95vw, 14px)/1 "IBM Plex Mono", ui-monospace, monospace;color:rgba(255,255,255,.95)}
+.ih-ruler{
+  position:absolute;right:max(16px, 1.9vw);top:50%;height:min(46vh, 420px);transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;opacity:0;
 }
-.intro .rise{display:inline-block;clip-path:inset(-.25em -.12em -.24em -.12em)}
-.intro .rise > span{display:inline-block;transform:translateY(125%)}
-.intro-formula{
-  position:relative;z-index:1;margin-top:-3vh;
-  display:flex;align-items:center;justify-content:center;
-  font-family:"Manrope", system-ui, sans-serif;font-weight:800;
-  font-size:min(94px, 11vw);line-height:1.25;letter-spacing:-.035em;color:#e6efff;
+.ih-ruler-unit{font:500 11px/1 "IBM Plex Mono", ui-monospace, monospace;color:rgba(255,255,255,.62);letter-spacing:.04em}
+.ih-ruler-ticks{position:relative;flex:1;width:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end}
+.ih-ruler-ticks i{display:block;width:6px;height:1px;background:rgba(255,255,255,.32)}
+.ih-ruler-ticks i.big{width:12px;background:rgba(255,255,255,.55)}
+.ih-ruler-mark{position:absolute;right:-3px;width:20px;height:2px;margin-top:-1px;background:#86ecff;box-shadow:0 0 10px #5fd8ff;border-radius:2px}
+.ih-formula{
+  position:absolute;left:50%;bottom:max(56px, 11.5vh);opacity:0;
+  display:flex;align-items:baseline;white-space:nowrap;
+  font-weight:700;font-size:clamp(26px, 2.9vw, 50px);line-height:1.2;letter-spacing:-.02em;color:#eef3ff;
+  text-shadow:0 2px 18px rgba(10,20,80,.45);transform-origin:50% 100%;
 }
-.intro-formula .term{width:var(--w);text-align:center}
-.intro-formula sub{font-size:.52em;line-height:0;vertical-align:-.28em;letter-spacing:0;margin-left:.02em}
-.intro-arrow{width:.6em;height:.3em;vertical-align:.18em;fill:none;stroke:currentColor;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.intro-flash{
-  opacity:0;
-  background:radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), #e6e3ec 0%, #c3bad3 22%, #9c8db8 48%, #73609a 76%, #54407a 100%);
+.ih-formula .ft{display:inline-block;overflow:visible;text-align:left}
+.ih-formula .fi{display:inline-block;will-change:transform,opacity}
+.ih-formula sub{font-size:.58em;vertical-align:-.26em;line-height:0;margin-left:.02em}
+.ih-formula .ft-arrow .fi,.ih-formula .ft-plus .fi{padding:0 .32em}
+.ih-arrow{width:1.3em;height:.62em;vertical-align:.12em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ih-pill{
+  padding:6px 12px;border-radius:999px;font:500 13px/1 "Rubik", system-ui, sans-serif;color:#fff;
+  background:rgba(34,22,56,.6);border:1px solid rgba(255,255,255,.28);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
 }
-.intro-fx{width:100%;height:100%;pointer-events:none}
-.intro-ring{display:none;position:absolute;border:2px solid #e2daf0;border-radius:50%;pointer-events:none}
-html.intro-purple .intro-deep,html.intro-purple .intro-greet{display:none}
-html.intro-out .intro,html.intro-out .intro-skip{opacity:0}
-/* the page's own UI waits, then fades in at the end */
-html.intro-on .topnav,html.intro-on .readout,html.intro-on .controlbar,html.intro-on .learn-tab{opacity:0;visibility:hidden}
-html.intro-on.intro-ui .topnav,html.intro-on.intro-ui .readout,html.intro-on.intro-ui .controlbar,html.intro-on.intro-ui .learn-tab{
-  visibility:visible;animation:intro-ui-up .3s cubic-bezier(.2,.7,.2,1) both;
+.ih-pill b{font-weight:600;margin-right:.3em}
+.ih-pill sub{font-size:.7em;vertical-align:-.2em;line-height:0}
+
+/* the page's UI: the nav floats over the reef (its tabs stay one click away),
+   steps aside during the dive, and everything comes in on a short stagger at the end */
+html.intro-on .topnav{z-index:220}
+html.intro-on .topnav .brand,html.intro-on .topnav .tabs{transition:opacity .5s ease, visibility .5s}
+html.intro-seq:not(.intro-ui) .topnav .brand,html.intro-seq:not(.intro-ui) .topnav .tabs{opacity:0;visibility:hidden}
+html.intro-on:not(.intro-ui) .view-experiment > :not(.stage){visibility:hidden}
+html.intro-on .readout,html.intro-on .controlbar,html.intro-on .learn-tab{opacity:0;visibility:hidden}
+html.intro-on.intro-ui .readout,html.intro-on.intro-ui .controlbar,html.intro-on.intro-ui .learn-tab{
+  visibility:visible;animation:intro-ui-up .34s cubic-bezier(.2,.7,.2,1) both;
 }
-html.intro-on.intro-ui .topnav{animation-name:intro-ui-down}
-html.intro-on.intro-ui .readout{animation-name:intro-ui-side;animation-delay:.06s}
-html.intro-on.intro-ui .controlbar{animation-delay:.1s}
-html.intro-on.intro-ui .learn-tab{animation-name:intro-ui-side;animation-delay:.14s}
+html.intro-on.intro-ui .topnav .brand,html.intro-on.intro-ui .topnav .tabs{animation:intro-ui-down .34s cubic-bezier(.2,.7,.2,1) both}
+html.intro-on.intro-ui .readout{animation-name:intro-ui-side;animation-delay:.07s}
+html.intro-on.intro-ui .controlbar{animation-delay:.12s}
+html.intro-on.intro-ui .learn-tab{animation-name:intro-ui-side;animation-delay:.17s}
 @keyframes intro-ui-up{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
 @keyframes intro-ui-down{from{opacity:0;translate:0 -12px}to{opacity:1;translate:0 0}}
 @keyframes intro-ui-side{from{opacity:0;translate:14px 0}to{opacity:1;translate:0 0}}
+
+/* portrait phones: title up top, Dive in low and centred, smaller labels */
+@media (max-aspect-ratio: 4/5){
+  .intro-hero{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:calc(var(--nav-h, 64px) + 9vh) 24px calc(96px + env(safe-area-inset-bottom)) 24px}
+  .intro-title{font-size:clamp(38px, 11.5vw, 72px)}
+  .intro-dive{align-self:center}
+  html.intro-seq .intro-title{transform:translateY(-30vh)}
+  html.intro-seq .intro-dive{transform:translateY(30vh)}
+  .ih-formula{bottom:max(64px, 13vh);font-size:clamp(24px, 7.4vw, 40px)}
+  .ih-label{font-size:clamp(14px, 4.2vw, 19px)}
+  .ih-ruler{display:none}
+}
 
 /* ---------- Small screens ---------- */
 @media (max-width: 760px){

@@ -15,6 +15,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 // first visit: the intro plays over everything while the page loads behind it
 const intro = createIntro();
+const introPlaying = () => !!intro && !intro.done;
 
 /* ---------------- tabs ---------------- */
 // #experiment, #findings, or #findings/<section> for a part of the write-up
@@ -69,8 +70,9 @@ $('[data-canvas]').addEventListener('pointerup', () => {
 
 /* ---------------- sound ---------------- */
 // hum and bubbling follow the supply, only while the 3D scene is on screen
+// (and not during the intro, which has its own sounds)
 function syncSound() {
-  const on = document.body.dataset.view === 'experiment' && !!scene;
+  const on = document.body.dataset.view === 'experiment' && !!scene && !introPlaying();
   sound.live(State.get().V, lastI, on);
 }
 function initSound() {
@@ -522,8 +524,11 @@ async function boot() {
     return;
   }
   const { createExperimentScene } = await import('./scene/index.js');
-  scene = createExperimentScene($('[data-canvas]'), ui);
+  // the intro made the renderer and is drawing on it; the lab takes it over
+  const stage = intro ? await intro.stageReady : null;
+  scene = createExperimentScene($('[data-canvas]'), ui, { stage, held: introPlaying() });
   intro?.attach(scene);
+  intro?.onDone(() => syncSound());
   initDragFade();
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();

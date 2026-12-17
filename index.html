@@ -50,22 +50,19 @@
 </head>
 <body data-view="experiment">
 
-  <!-- First-visit intro (js/intro.js) -->
-  <!-- shown only while it plays; js/intro.js hides it, makes it inert and removes it once it is done or skipped -->
-  <div class="intro" data-intro aria-hidden="true">
-    <div class="intro-deep">
-      <canvas class="intro-fx" data-intro-fx></canvas>
-      <div class="intro-formula" data-intro-formula>
-        <span class="term rise" style="--w:2.46em"><span>2H<sub>2</sub>O</span></span><span class="term rise" style="--w:1.36em"><span><svg class="intro-arrow" viewBox="0 0 64 32"><path d="M5 16h52M44 5.5 57 16 44 26.5"/></svg></span></span><span class="term rise" style="--w:2.06em"><span>2H<sub>2</sub></span></span><span class="term rise" style="--w:.9em"><span>+</span></span><span class="term rise" style="--w:1.44em"><span>O<sub>2</sub></span></span>
-      </div>
+  <!-- First-visit intro (js/intro.js and js/intro/). The reef, molecules and
+       lab are drawn live on the scene's canvas; this layer holds the title, the
+       buttons and the labels. js/intro.js removes it once it is done or skipped. -->
+  <div class="intro" data-intro>
+    <div class="intro-hud" data-intro-hud aria-hidden="true"></div>
+    <div class="intro-hero">
+      <p class="intro-title"><span class="rise"><span>Splitting water</span></span> <span class="rise"><span>with electricity.</span></span></p>
+      <button type="button" class="intro-dive" data-intro-dive disabled>
+        <span>Dive in</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
+      </button>
     </div>
-    <div class="intro-greet" data-intro-greet>
-      <div class="intro-greet-in">
-        <p><span class="rise"><span>Splitting</span></span> <span class="rise"><span>water</span></span><br><span class="rise"><span>with</span></span> <span class="rise"><span>electricity.</span></span></p>
-      </div>
-    </div>
-    <div class="intro-flash" data-intro-flash></div>
-    <div class="intro-ring" data-intro-ring></div>
+    <div class="intro-veil" aria-hidden="true"></div>
   </div>
   <button type="button" class="intro-skip" data-intro-skip>Skip intro</button>
 
@@ -84,7 +81,7 @@
       <a href="#findings" class="tab" data-tab="findings">Findings</a>
     </nav>
     <div class="nav-right">
-      <button type="button" class="icon-btn" data-sound aria-pressed="true" aria-label="Sound" title="Sound">
+      <button type="button" class="icon-btn" data-sound aria-pressed="false" aria-label="Sound" title="Sound">
         <svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
         <svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>

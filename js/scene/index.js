@@ -15,14 +15,15 @@ import { createSoda } from './soda.js';
 import { createSpacing } from './spacing.js';
 import { cableGeometry } from './shapes.js';
 import { createImprovedSetup } from './improved.js';
-import { createIntroBuild } from './introBuild.js';
 import * as State from '../state.js';
 import { opFromState } from '../physics.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createExperimentScene(canvas, ui) {
-  const st = createStage(canvas);
+// opts.stage: a stage made earlier (the intro draws on it first). opts.held: the
+// intro is still drawing, so this scene's loop skips its frames until hold(false).
+export function createExperimentScene(canvas, ui, { stage = null, held = false } = {}) {
+  const st = stage || createStage(canvas);
   const { scene, camera, controls, composer, renderer } = st;
 
   const table = buildTable({ reflect: !st.isMobile });
@@ -160,6 +161,7 @@ export function createExperimentScene(canvas, ui) {
   function frame() {
     if (!running) return;
     timer.update();
+    if (held) return;
     // __timeScale only exists for automated checks (headless browsers draw slowly)
     const dt = Math.min(timer.getDelta(), 0.1) * (window.__timeScale || 1);
     st.update(dt);
@@ -291,12 +293,13 @@ export function createExperimentScene(canvas, ui) {
     addSoda: () => sodaFx.add(),
     busy: () => pour.busy() || sodaFx.busy() || improved.moving,
     improved,
-    // the first-visit intro builds the scene piece by piece (see introBuild.js)
-    intro: () => createIntroBuild({
-      st, scene, canvas, reflector, levelMl: shownLevel,
-      parts: { supply, beaker, cathode, anode, small, bag, leads: { black, red }, table },
-      tubeTop: (e) => e.userData.parts.tubeGroup.localToWorld(new THREE.Vector3(0, T.topU * 0.8, 0)),
-    }),
+    // the intro (js/intro/director.js) draws on this stage first; while it holds
+    // the scene, it steps the scene's animations itself and draws the frames
+    hold(on) {
+      held = !!on;
+      if (!held) { timer.update(); renderer.shadowMap.needsUpdate = true; }
+    },
+    step(dt) { for (const t of tickers) t(dt); },
     get smallMl() { return pour.smallMl; },
     get pourPhase() { return pour.phase; },
     resetSetup() { pour.reset(); },
