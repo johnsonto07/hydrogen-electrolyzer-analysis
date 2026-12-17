@@ -401,10 +401,18 @@ export async function createDirector({ stage = null, canvas, hudEl, quality = 'h
     if (molOn && t < 8.1) {
       const b = bbox([[atoms.O1.position, R_O], [atoms.H1a.position, R_H], [atoms.H1b.position, R_H]], molCam, Math.min(34, W * 0.03));
       hud.bracket({ ...grow(b, 1 + 0.3 * (1 - span(t, 5.55, 6.2))), op: span(t, 5.55, 5.9) * (1 - span(t, 7.7, 8.05)) });
+      hud.bracket(null, 1);
+    } else if (molOn && t >= 9.2 && t < 10.35) {
+      // one bracket per molecule once both are in view
+      const pad = Math.min(30, W * 0.026), op = span(t, 9.3, 9.75) * (1 - span(t, 10.0, 10.3));
+      const g = 1 + 0.25 * (1 - span(t, 9.3, 9.8));
+      hud.bracket({ ...grow(bbox([[atoms.O1.position, R_O], [atoms.H1a.position, R_H], [atoms.H1b.position, R_H]], molCam, pad), g), op });
+      hud.bracket({ ...grow(bbox([[atoms.O2.position, R_O], [atoms.H2a.position, R_H], [atoms.H2b.position, R_H]], molCam, pad), g), op }, 1);
     } else if (molOn && t >= TL.brackets[0]) {
+      hud.bracket(null, 1);
       const b = bbox([[atoms.H1a.position, R_H], [atoms.H1b.position, R_H]], molCam, Math.min(28, W * 0.025));
       hud.bracket({ ...grow(b, 1 + 0.6 * (1 - span(t, TL.brackets[0], 14.7))), op: span(t, TL.brackets[0], 14.4) * (1 - span(t, 14.85, TL.brackets[1])) });
-    } else hud.bracket(null);
+    } else { hud.bracket(null); hud.bracket(null, 1); }
     // product labels
     if (molOn && t >= TL.prodLabels[0]) {
       const op = span(t, TL.prodLabels[0], TL.prodLabels[1]) * (1 - span(t, TL.recede[0], 14.4));
@@ -526,7 +534,7 @@ export async function createDirector({ stage = null, canvas, hudEl, quality = 'h
     } else { blurs.forEach((b) => { b.enabled = false; }); P.uTint.value = 0; }
     // screen effects
     P.uTime.value = clock;
-    P.uRays.value = !seq ? 1 : t < 4.4 ? lerp(1, 0.6, span(t, 2.5, 4.3)) : 0.6 * (1 - span(t, 16.2, 17.0)) * (1 - 0.5 * span(t, 10.1, 11.2) + 0.5 * span(t, 11.6, 12.4));
+    P.uRays.value = !seq ? 1 : t < 4.4 ? lerp(1, 0.45, span(t, 2.5, 4.3)) : 0.45 * (1 - span(t, 16.2, 17.0)) * (1 - 0.5 * span(t, 10.1, 11.2) + 0.5 * span(t, 11.6, 12.4));
     P.uVignette.value = !seq ? 0.55 : t < TL.swap ? 0.9 : 0.9 * (1 - smoother(span(t, 17, 20.3)));
     for (let i = 0; i < 4; i++) {
       const r = ripples[i];

@@ -50,7 +50,7 @@ export function createHud(root) {
     c0: svg('circle', { class: 'ih-dot', r: 2.6 }, s), c1: svg('circle', { class: 'ih-dot', r: 2.6 }, s), c2: svg('circle', { class: 'ih-dot', r: 2.6 }, s),
     text: el('div', 'ih-angle', root, '104.5°'),
   };
-  const brackets = [0, 1, 2, 3].map(() => svg('path', { class: 'ih-bracket' }, s));
+  const bracketSets = [0, 1].map(() => [0, 1, 2, 3].map(() => svg('path', { class: 'ih-bracket' }, s)));
 
   // ruler
   const ruler = el('div', 'ih-ruler', root);
@@ -154,7 +154,8 @@ export function createHud(root) {
     ang.text.style.transform = `translate(${O.x + Math.cos(mid) * r * 1.75}px, ${O.y + Math.sin(mid) * r * 1.75}px) translate(-50%, -50%)`;
   }
 
-  function bracket(o) {
+  function bracket(o, which = 0) {
+    const brackets = bracketSets[which];
     if (!o || o.op <= 0.001) { brackets.forEach(hide); return; }
     const { x0, y0, x1, y1, op } = o;
     const c = Math.max(12, Math.min(26, (x1 - x0) * 0.08));

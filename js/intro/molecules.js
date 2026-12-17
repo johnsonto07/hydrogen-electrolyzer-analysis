@@ -106,13 +106,14 @@ export function voidMaterial() {
       varying vec2 vUv;
       void main() {
         vec2 uv = vUv;
-        vec3 top = mix(vec3(0.03, 0.22, 0.62), vec3(0.16, 0.07, 0.46), uViolet);
-        vec3 mid = mix(vec3(0.016, 0.07, 0.33), vec3(0.11, 0.04, 0.32), uViolet);
-        vec3 bot = mix(vec3(0.008, 0.02, 0.13), vec3(0.07, 0.02, 0.2), uViolet);
+        // deep navy, lighter toward the surface (linear values; the output pass makes them sRGB)
+        vec3 top = mix(vec3(0.014, 0.085, 0.36), vec3(0.07, 0.03, 0.22), uViolet);
+        vec3 mid = mix(vec3(0.005, 0.032, 0.17), vec3(0.045, 0.014, 0.13), uViolet);
+        vec3 bot = mix(vec3(0.002, 0.008, 0.055), vec3(0.022, 0.007, 0.065), uViolet);
         vec3 col = uv.y > 0.45 ? mix(mid, top, smoothstep(0.45, 1.05, uv.y)) : mix(bot, mid, smoothstep(-0.05, 0.45, uv.y));
         vec2 p = vec2(uv.x * uAspect, uv.y);
-        col += vec3(0.16, 0.05, 0.36) * smoothstep(0.95, 0.0, distance(p, vec2(0.86 * uAspect, 0.08))) * 0.9;
-        col += vec3(0.05, 0.2, 0.32) * smoothstep(1.25, 0.0, distance(p, vec2(0.78 * uAspect, 1.08))) * 0.7;
+        col += vec3(0.1, 0.025, 0.24) * smoothstep(0.95, 0.0, distance(p, vec2(0.86 * uAspect, 0.08))) * 0.8;
+        col += vec3(0.02, 0.11, 0.22) * smoothstep(1.25, 0.0, distance(p, vec2(0.78 * uAspect, 1.08))) * 0.7;
         gl_FragColor = vec4(col, uOpacity);
         #include <colorspace_fragment>
       }`,
