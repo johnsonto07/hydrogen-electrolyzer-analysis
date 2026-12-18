@@ -214,13 +214,12 @@ export function createExperimentScene(canvas, ui, { held = false } = {}) {
   // The film (reef/assets/electrolysis.mp4) ends on a front view of the beaker
   // and both tubes from just above the rim. The lab's first frame is drawn from
   // about the same spot, with the projection centred on the whole canvas as the
-  // film is; then the camera eases back to the home view while the projection
+  // film is; then the camera settles at the home view while the projection
   // shifts onto the part of the canvas the cards leave free.
-  // FILM_VIEW is tuned against the film's last frame at 16:9: the beaker's rim,
-  // width and water line line up (the film's beaker is a little wider for its
-  // height and its tubes are longer, so the rest differs; the 520 ms crossfade
-  // covers that).
-  const FILM_VIEW = { target: v(0.4, 9.9, 0), polar: 1.39, azimuth: 0, dist: 28 };
+  // FILM_VIEW is tuned against the film's last frame at 16:9: the beaker's rim
+  // and width line up (the film's water is higher and its tubes are longer, so
+  // the rest differs; the crossfade covers that).
+  const FILM_VIEW = { target: v(0.4, 10.35, 0), polar: 1.39, azimuth: 0, dist: 27 };
   function filmView(f = FILM_VIEW) {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     // The film is letterboxed (object-fit: contain) when the screen isn't 16:9,
@@ -231,34 +230,93 @@ export function createExperimentScene(canvas, ui, { held = false } = {}) {
     const position = target.clone().add(new THREE.Vector3().setFromSphericalCoords(f.dist * scale, f.polar, f.azimuth));
     return { target, position };
   }
-  function arrive(seconds = 3.2, view = FILM_VIEW) {
+  // The film's last second is a pull-back from the beaker that speeds up and is
+  // still at full speed on the last frame: measured frame to frame, the picture
+  // shrinks at a rate (d ln size / dt) that climbs from 0 a second before the end
+  // to about 1.0/s from 0.3 s before it. The overlay starts to fade while the
+  // film is still running, so the lab camera follows that pull-back on the film's
+  // clock and then carries the same speed on into its settle at home. The
+  // beaker's front is about PULL_DEPTH nearer the camera than the target, and
+  // its size on screen goes as 1 / (distance - PULL_DEPTH), so that is the
+  // distance the film's rate applies to (checked against frames 0.6 s and 0.3 s
+  // before the end: the beaker's width keeps the same ratio to the film's).
+  const PULL = 1.0, PULL_FROM = -1, PULL_FULL = -0.3, PULL_DEPTH = 3.3;
+  // ln(size on screen at film time t / size on the last frame), t in seconds
+  // from the last frame
+  function pullLeft(t) {
+    const a = PULL_FROM, b = PULL_FULL;
+    t = Math.min(0, Math.max(a, t));
+    if (t >= b) return -PULL * t;
+    return PULL * (-b + ((b - a) ** 2 - (t - a) ** 2) / (2 * (b - a)));
+  }
+  // A critically damped settle: SETTLE sets how fast (1/s), SETTLE_FOR when it is
+  // close enough to snap to home.
+  const SETTLE = 2.2, SETTLE_FOR = 4;
+  // arrive({ clock }): clock() is the film's time in seconds from its last frame,
+  // negative while it still plays under the fading overlay. Without one (Skip
+  // intro) the camera starts from the film's last view at rest.
+  function arrive({ clock = null } = {}) {
     if (fly) { tickers.delete(fly); fly.end?.(); }
     st.stopSpring();
-    const from = filmView(view), to = st.homeView();
-    camera.position.copy(from.position);
-    controls.target.copy(from.target);
-    st.setOffsetMix(0);
-    controls.update();
+    const from = filmView(), to = st.homeView();
+    const a = new THREE.Spherical().setFromVector3(from.position.clone().sub(from.target));
+    const b = new THREE.Spherical().setFromVector3(to.position.clone().sub(to.target));
+    let dTheta = b.theta - a.theta;
+    dTheta = Math.atan2(Math.sin(dTheta), Math.cos(dTheta));
+    const L = Math.log(b.radius / a.radius);
+    const c = Math.min(PULL_DEPTH, a.radius * 0.5);
+    const v0 = clock ? PULL * (1 - c / a.radius) : 0;
+    // the film starts closer in than the orbit controls allow
+    const minDistance = controls.minDistance;
+    controls.minDistance = 0.1;
+    const sph = new THREE.Spherical();
+    function place(t) {
+      let lnd = 0, k = 0;
+      if (t < 0) lnd = Math.log((c + (a.radius - c) * Math.exp(-pullLeft(t))) / a.radius);
+      else {
+        const e = Math.exp(-SETTLE * t);
+        lnd = L + (-L + (v0 - SETTLE * L) * t) * e;   // starts at 0 moving at v0, settles at L
+        k = 1 - (1 + SETTLE * t) * e;                 // starts at 0 at rest, settles at 1
+      }
+      controls.target.lerpVectors(from.target, to.target, k);
+      sph.set(a.radius * Math.exp(lnd), a.phi + (b.phi - a.phi) * k, a.theta + dTheta * k);
+      camera.position.setFromSpherical(sph).add(controls.target);
+      camera.lookAt(controls.target);
+      st.setOffsetMix(k);
+    }
     st.holdOrbit('fly', true);
     st.holdOrbit('arrive', true);
-    if (st.reduceMotion.matches) seconds = 0.001;
-    let t = 0, ended = false;
+    let ended = false;
     const end = () => {
       if (ended) return;
       ended = true;
+      controls.minDistance = minDistance;
       st.setOffsetMix(1);
       // let the visitor look around before the idle orbit starts
       setTimeout(() => st.holdOrbit('arrive', false), 8000);
     };
+    const finish = () => {
+      tickers.delete(fly); fly = null;
+      camera.position.copy(to.position);
+      controls.target.copy(to.target);
+      controls.update();
+      st.holdOrbit('fly', false);
+      end();
+    };
+    // If the lab's first frame comes after the film's last one (a slow start),
+    // begin from the film's last view rather than part way along.
+    const late = clock ? Math.max(0, clock()) : 0;
+    let own = 0;
+    const now = () => (clock ? clock() - late : own);
     fly = (dt) => {
-      t = Math.min(1, t + dt / seconds);
-      const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      camera.position.lerpVectors(from.position, to.position, k);
-      controls.target.lerpVectors(from.target, to.target, k);
-      st.setOffsetMix(k);
-      if (t >= 1) { tickers.delete(fly); fly = null; st.holdOrbit('fly', false); end(); }
+      own += dt;
+      const t = Math.max(PULL_FROM, now());
+      if (t >= SETTLE_FOR) { finish(); return; }
+      place(t);
     };
     fly.end = end;
+    if (st.reduceMotion.matches) { finish(); return; }
+    place(Math.max(PULL_FROM, now()));
     tickers.add(fly);
   }
 

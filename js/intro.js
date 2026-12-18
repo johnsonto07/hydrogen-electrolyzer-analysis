@@ -9,8 +9,10 @@
 //   - the film starts      -> prepare(): build the lab under the overlay, idle
 //                             (not during the push, which is drawn on this
 //                             page's main thread; the film plays without it)
-//   - the film ends / Skip -> reveal(): first frame from the film's last view,
-//                             the overlay fades (520 ms) and the camera eases home
+//   - 0.7 s before the     -> reveal(): the lab starts to draw under the overlay,
+//     film's last frame       its camera following the film's pull-back on the
+//     (reef/bridge.js),       film's clock; the overlay fades (520 ms) while the
+//     or on Skip intro        film runs out, and the camera carries on home
 //   - the hash changes     -> the overlay goes at once and the lab shows as usual
 // The page under the overlay is inert until the handoff, so Tab and screen
 // readers stay in the reef.
@@ -56,11 +58,31 @@ export function createIntro({ prepare, reveal }) {
     setTimeout(() => root.classList.remove('intro-on', 'intro-ui'), 1400);
   }
 
-  // the lab takes over in place: called by the reef at the end of the film or
-  // on Skip intro, after prepare()
+  // The film's clock for the lab camera: seconds from the film's last frame,
+  // negative while it still runs under the fading overlay. Read off the <video>
+  // in the frame; once that has ended or gone, it runs on in real time. Only
+  // for a handoff at the film's end: after Skip the film is paused mid-way.
+  function filmVideo() {
+    try { return frame?.isConnected ? frame.contentDocument?.getElementById('film') : null; } catch { return null; }
+  }
+  function filmClock() {
+    const v = filmVideo();
+    const ending = v && v.duration > 0 && (v.ended || (!v.paused && v.duration - v.currentTime < 1.5));
+    if (!ending) return null;
+    let endAt = null;
+    return () => {
+      const now = performance.now(), v = filmVideo();
+      if (v && !v.ended && v.duration > 0) endAt = now + ((v.duration - v.currentTime) * 1000) / (v.playbackRate || 1);
+      if (endAt === null) endAt = now;
+      return (now - endAt) / 1000;
+    };
+  }
+
+  // the lab takes over in place: called by the reef just before the end of the
+  // film or on Skip intro, after prepare()
   async function show({ sound = false } = {}) {
     handing = true;
-    await reveal({ sound, instant: false });
+    await reveal({ sound, instant: false, clock: filmClock() });
     finish();
     // keyboard focus moves from the fading overlay to the experiment
     document.getElementById('experiment')?.focus({ preventScroll: true });

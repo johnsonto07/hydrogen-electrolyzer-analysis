@@ -569,14 +569,16 @@ async function makeLab() {
   return scene;
 }
 
-// The intro hands over: the lab's first frame comes from the film's last view
-// (or, when the intro was cut short, the home view), then the camera eases home.
+// The intro hands over: the lab's first frame comes from the film's view (or,
+// when the intro was cut short, the home view), then the camera settles at home.
+// clock() is the film's time when the handoff comes at the film's end: the
+// camera follows the film's pull-back and carries it on (scene arrive()).
 // Resolves once that frame is on screen. Sound turned on in the reef stays on.
-async function revealLab({ sound: soundOn = false, instant = false } = {}) {
+async function revealLab({ sound: soundOn = false, instant = false, clock = null } = {}) {
   const s = await buildLab();
   if (soundOn) sound.setOn(true);
   if (s) {
-    if (!instant && document.body.dataset.view === 'experiment') s.arrive();
+    if (!instant && document.body.dataset.view === 'experiment') s.arrive({ clock });
     s.hold(false);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   }
