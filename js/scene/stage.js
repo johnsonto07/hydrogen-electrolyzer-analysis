@@ -302,6 +302,7 @@ export function createStage(canvas) {
   // right (readout card) of the canvas; centre the scene in the space left free
   // by shifting the projection window.
   let frame = () => null;
+  let offsetMix = 1;   // 0: centred on the whole canvas (the intro's handoff), 1: on the free area
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false);
@@ -310,14 +311,24 @@ export function createStage(canvas) {
     const f = frame(w, h);
     if (f) {
       const cx = ((f.left ?? 0) + (f.right ?? w)) / 2, cy = (f.top + f.bottom) / 2;
-      camera.setViewOffset(w, h, Math.round(w / 2 - cx), Math.round(h / 2 - cy), w, h);
+      camera.setViewOffset(w, h, (w / 2 - cx) * offsetMix, (h / 2 - cy) * offsetMix, w, h);
     } else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   function setFrame(fn) { frame = fn; resize(); }
+  function setOffsetMix(k) {
+    if (k === offsetMix) return;
+    offsetMix = k;
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    const f = frame(w, h);
+    if (!f) return;
+    const cx = ((f.left ?? 0) + (f.right ?? w)) / 2, cy = (f.top + f.bottom) / 2;
+    camera.setViewOffset(w, h, (w / 2 - cx) * k, (h / 2 - cy) * k, w, h);
+    camera.updateProjectionMatrix();
+  }
 
   return {
     renderer, scene, camera, controls, composer, outline, key, resize, setFrame, setFitObjects, placeHome, homeView, homeTarget, homePosition,
-    addReflector, isMobile, holdOrbit, reduceMotion, update, onDrag, setFront, stopSpring,
+    addReflector, isMobile, holdOrbit, reduceMotion, update, onDrag, setFront, stopSpring, setOffsetMix,
   };
 }

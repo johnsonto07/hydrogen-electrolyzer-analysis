@@ -19,12 +19,13 @@
   <link rel="preload" href="assets/fonts/rubik-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="modulepreload" href="vendor/three/three.module.min.js">
   <link rel="stylesheet" href="css/site.css">
   <script>
-    // Intro: plays on the first visit and again on every reload (F5, Ctrl+R,
-    // Ctrl+Shift+R), or with ?intro. Only on the Experiment tab, never with
-    // reduced motion. If the script that runs it never starts, it is dropped.
+    // Intro (js/intro.js, reef/): plays on the first visit and again on every
+    // reload (F5, Ctrl+R, Ctrl+Shift+R), or with ?intro. Only on the Experiment
+    // tab, never with reduced motion. If the script that runs it never starts,
+    // it is dropped. Without it, the 3D library starts loading right away; with
+    // it, the reef loads first and the lab only once the dive starts.
     (function (d) {
       var seen = false, reload = false, h = location.hash.slice(1);
       try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}
@@ -34,9 +35,14 @@
       } catch (e) {}
       if (reload || /[?&]intro\b/.test(location.search)) seen = false;
       var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (seen || reduce || (h && h !== 'experiment')) return;
+      if (seen || reduce || (h && h !== 'experiment')) {
+        var l = document.createElement('link');
+        l.rel = 'modulepreload'; l.href = 'vendor/three/three.module.min.js';
+        document.head.appendChild(l);
+        return;
+      }
       d.classList.add('intro-on');
-      setTimeout(function () { if (!window.__introOn) d.classList.remove('intro-on'); }, 5000);
+      setTimeout(function () { if (window.__introOn === undefined) d.classList.remove('intro-on'); }, 5000);
     })(document.documentElement);
   </script>
   <script type="importmap">
@@ -49,22 +55,6 @@
   </script>
 </head>
 <body data-view="experiment">
-
-  <!-- First-visit intro (js/intro.js and js/intro/). The reef, molecules and
-       lab are drawn live on the scene's canvas; this layer holds the title, the
-       buttons and the labels. js/intro.js removes it once it is done or skipped. -->
-  <div class="intro" data-intro>
-    <div class="intro-hud" data-intro-hud aria-hidden="true"></div>
-    <div class="intro-hero">
-      <p class="intro-title"><span class="rise"><span>Splitting water</span></span> <span class="rise"><span>with electricity.</span></span></p>
-      <button type="button" class="intro-dive" data-intro-dive disabled>
-        <span>Dive in</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5 18.5 12 13 17.5"/></svg>
-      </button>
-    </div>
-    <div class="intro-veil" aria-hidden="true"></div>
-  </div>
-  <button type="button" class="intro-skip" data-intro-skip>Skip intro</button>
 
   <header class="topnav">
     <!-- clicking the 3D scene moves the Tab starting point back here (js/app.js) -->
@@ -89,7 +79,7 @@
   </header>
 
   <!-- ===================== Experiment ===================== -->
-  <main id="experiment" class="view view-experiment" aria-label="Interactive experiment">
+  <main id="experiment" class="view view-experiment" aria-label="Interactive experiment" tabindex="-1">
     <div class="stage" data-stage>
       <canvas class="scene-canvas" data-canvas aria-label="3D model of the electrolysis setup. Drag to look around, click a part to learn about it."></canvas>
       <div class="scene-fallback" data-fallback hidden>

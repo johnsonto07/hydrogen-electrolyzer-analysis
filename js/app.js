@@ -13,8 +13,9 @@ const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// first visit: the intro plays over everything while the page loads behind it
-const intro = createIntro();
+// first visit: the intro plays over everything; the lab is built under it once
+// the dive starts (buildLab) and takes over at the end (revealLab)
+const intro = createIntro({ prepare: buildLab, reveal: revealLab });
 const introPlaying = () => !!intro && !intro.done;
 
 /* ---------------- tabs ---------------- */
@@ -70,7 +71,7 @@ $('[data-canvas]').addEventListener('pointerup', () => {
 
 /* ---------------- sound ---------------- */
 // hum and bubbling follow the supply, only while the 3D scene is on screen
-// (and not during the intro, which has its own sounds)
+// (and not during the intro, which has its own sound)
 function syncSound() {
   const on = document.body.dataset.view === 'experiment' && !!scene && !introPlaying();
   sound.live(State.get().V, lastI, on);
@@ -495,6 +496,8 @@ function webglOK() {
   } catch { return false; }
 }
 
+// The page (data, model fit, cards, controls) starts at once; the 3D lab right
+// after it, or, during the intro, once the dive starts.
 async function boot() {
   try {
     const trials = await loadTrials();
@@ -516,19 +519,25 @@ async function boot() {
   });
   updateReadout();
   State.subscribe(updateReadout);
+}
+const booted = boot();
 
+let labBuilt = null;
+function buildLab() {
+  if (!labBuilt) labBuilt = booted.then(makeLab);
+  return labBuilt;
+}
+
+async function makeLab() {
   if (!webglOK()) {
     $('[data-fallback]').hidden = false;
     $('[data-trial-run]').hidden = true;
-    intro?.abort();
-    return;
+    return null;
   }
   const { createExperimentScene } = await import('./scene/index.js');
-  // the intro made the renderer and is drawing on it; the lab takes it over
-  const stage = intro ? await intro.stageReady : null;
-  scene = createExperimentScene($('[data-canvas]'), ui, { stage, held: introPlaying() });
-  intro?.attach(scene);
-  intro?.onDone(() => syncSound());
+  // under the intro the scene draws nothing until revealLab
+  const held = introPlaying();
+  scene = createExperimentScene($('[data-canvas]'), ui, { held });
   initDragFade();
   $('[data-reset-view]').addEventListener('click', () => { ui.closePopup(); scene.resetView(); });
   if (document.body.dataset.view !== 'experiment') scene.pause();
@@ -556,7 +565,25 @@ async function boot() {
 
   window.__scene = scene; // handy for checking things from the console
   window.__state = State;
+  if (held) await scene.warm();
+  return scene;
 }
+
+// The intro hands over: the lab's first frame comes from the film's last view
+// (or, when the intro was cut short, the home view), then the camera eases home.
+// Resolves once that frame is on screen. Sound turned on in the reef stays on.
+async function revealLab({ sound: soundOn = false, instant = false } = {}) {
+  const s = await buildLab();
+  if (soundOn) sound.setOn(true);
+  if (s) {
+    if (!instant && document.body.dataset.view === 'experiment') s.arrive();
+    s.hold(false);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+  syncSound();
+}
+if (intro) intro.onDone(syncSound);
+else buildLab();
 
 // While the scene is dragged, the bars and cards fade out so the whole model
 // shows, and fade back when it is let go. Web Animations sit on top of each
@@ -581,4 +608,3 @@ function initDragFade() {
   });
 }
 
-boot();

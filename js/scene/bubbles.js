@@ -166,6 +166,5 @@ export function createBubbles({ electrodes, isMobile, getLevelMl }) {
       }
     },
     counts() { return sets.map((s) => s.list.length); },
-    meshes: sets.map((s) => s.mesh),
   };
 }

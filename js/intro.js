@@ -1,197 +1,141 @@
-// The opening: a sunlit reef that waits for "Dive in", then one camera move
-// down into a water molecule, through 2H2O -> 2H2 + O2, out through a hydrogen
-// bubble and into the 3D lab, ending exactly on its normal view.
+// The opening: a sunlit reef that waits for "Dive in", a four-second push into
+// the water, then a 16 s film (2H2O -> 2H2 + O2, out through the collection
+// tube) that ends on the apparatus. All of it lives in reef/ and runs in a
+// same-origin iframe over the page (js/mountReef.js, from the reef kit).
 //
 // The <head> script decides whether to play (first visit, a reload or ?intro;
-// Experiment tab; no reduced motion) and sets html.intro-on. This file runs
-// the page side: the overlay (title, Dive in, Skip intro), input, sound cues
-// and the handoff. The 3D work is in js/intro/ (director.js runs the timeline)
-// and draws on the site's own renderer: the stage is made here, used by the
-// intro first and then handed to the lab (scene/index.js) as it is.
-import { sound } from './sound.js';
+// Experiment tab; no reduced motion) and sets html.intro-on. This file mounts
+// the reef and hands over to the lab:
+//   - the film starts      -> prepare(): build the lab under the overlay, idle
+//                             (not during the push, which is drawn on this
+//                             page's main thread; the film plays without it)
+//   - the film ends / Skip -> reveal(): first frame from the film's last view,
+//                             the overlay fades (520 ms) and the camera eases home
+//   - the hash changes     -> the overlay goes at once and the lab shows as usual
+// The page under the overlay is inert until the handoff, so Tab and screen
+// readers stay in the reef.
+import { mountReef } from './mountReef.js';
 
 const KEY = 'h2-intro-seen';
 const root = document.documentElement;
-const $ = (s) => document.querySelector(s);
+const LOAD_LIMIT_MS = 20000;   // the reef page hasn't loaded by then: go straight to the lab
 
 export function markIntroSeen() {
   try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked: it plays again next time */ }
 }
 
-// Once the intro is done, skipped or never shown, nothing in it may take focus
-// or show up in the page's text: hide it, make it inert, then take it out.
-function retire() {
-  for (const el of document.querySelectorAll('[data-intro], [data-intro-skip]')) {
-    el.hidden = true;
-    el.inert = true;
-    el.remove();
-  }
+// ?reef=light or ?reef=live is passed on to the reef as ?mode= (its renderer
+// picks one by itself; this forces it for testing)
+function reefUrl() {
+  const m = /[?&]reef=(light|live)\b/.exec(location.search);
+  return 'reef/embed.html' + (m ? `?mode=${m[1]}` : '');
 }
 
-// fewer fish, particles and pixels on small or slow devices (?q=low / ?q=high to force)
-function pickQuality() {
-  const q = /[?&]q=(low|high)\b/.exec(location.search);
-  if (q) return q[1];
-  const small = Math.min(screen.width, screen.height) < 700;
-  const cores = navigator.hardwareConcurrency || 8, mem = navigator.deviceMemory || 8;
-  return small || cores < 4 || mem < 4 ? 'low' : 'high';
-}
-
-export function createIntro() {
-  if (!root.classList.contains('intro-on')) { retire(); return null; }
+// prepare(): build the lab (resolves once it can draw). reveal({ sound, instant }):
+// show it and resolve once its first frame is on screen.
+export function createIntro({ prepare, reveal }) {
+  if (!root.classList.contains('intro-on')) return null;
   window.__introOn = true;
-  const box = $('[data-intro]'), hudEl = $('[data-intro-hud]');
-  const diveBtn = $('[data-intro-dive]'), skipBtn = $('[data-intro-skip]');
-  const canvas = $('[data-canvas]');
-  const quality = pickQuality();
 
-  let dir = null, lab = null, done = false, started = false, paused = false;
+  let done = false, handing = false, release = null, frame = null, loadTimer = 0;
   const listeners = new Set();
+  const page = [...document.body.children];
+  page.forEach((el) => { el.inert = true; });
 
-  // the renderer: made now, so the intro and the lab share it
-  const stageReady = import('./scene/stage.js')
-    .then((m) => (done ? null : m.createStage(canvas)))
-    .catch((err) => { console.warn('Intro: no stage', err); return null; });
-
-  stageReady.then(async (stage) => {
-    if (!stage || done) return;
-    const { createDirector } = await import('./intro/director.js');
-    if (done) return;
-    const d = await createDirector({ stage, canvas, hudEl, quality, onCue });
-    if (done) { d.finish(); return; }
-    dir = d;
-    if (lab) dir.attach(lab);
-    dir.start();
-    root.classList.add('intro-live');
-    diveBtn.disabled = false;
-    sound.ambience(1);
-  }).catch((err) => {
-    console.warn('Intro could not start; going straight to the experiment.', err);
-    finish(true, true);
-  });
-
-  /* ---------- cues from the timeline ---------- */
-  function onCue(name) {
-    switch (name) {
-      case 'whoosh': sound.play('whoosh', 1.6); break;
-      case 'arrive': sound.ambience(0.6); break;
-      case 'charge': sound.play('charge', 1.1); break;
-      case 'strike': sound.play('strike'); break;
-      case 'bubbles': sound.play('bubbles', 2.8); sound.ambience(0.3); break;
-      case 'lab': sound.ambience(0); break;
-      case 'ui': root.classList.add('intro-ui'); break;
-      case 'end': finish(false); break;
-      case 'lost': finish(true, true); break;
-      default:
-    }
-  }
-
-  /* ---------- input ---------- */
-  function onMove(e) { dir?.pointer(e.clientX, e.clientY, true); }
-  function onLeave(e) { dir?.pointer(e.clientX, e.clientY, false); }
-  function onDown(e) {
-    if (!dir || started || e.target.closest('button, a')) return;
-    dir.tap(e.clientX, e.clientY);
-    sound.play('blip');
-  }
-  function dive() {
-    if (!dir || started || done) return;
-    started = true;
-    const r = diveBtn.getBoundingClientRect();
-    dir.tap(r.left + r.width / 2, r.top + r.height / 2);
-    dir.dive();
-    sound.play('blip');
-    root.classList.add('intro-seq');
-    // keep keyboard focus on something that stays on screen
-    if (document.activeElement === diveBtn) skipBtn.focus({ preventScroll: true });
-  }
-  const skip = () => finish(true);
-  function onKey(e) { if (e.key === 'Escape') skip(); }
-  // any change of tab or section (the nav, a link, the back button) ends it at once
-  function onHash() { finish(true, true); }
-  function onResize() { dir?.resize(); }
-  function onVisibility() {
-    if (!dir) return;
-    if (document.hidden) dir.pause(); else if (!paused) dir.resume();
-  }
-
-  box.addEventListener('pointermove', onMove, { passive: true });
-  box.addEventListener('pointerleave', onLeave, { passive: true });
-  box.addEventListener('pointerdown', onDown, { passive: true });
-  diveBtn.addEventListener('click', dive);
-  skipBtn.addEventListener('click', skip);
-  addEventListener('keydown', onKey);
-  addEventListener('hashchange', onHash);
-  addEventListener('resize', onResize);
-  document.addEventListener('visibilitychange', onVisibility);
-  function unlisten() {
-    box.removeEventListener('pointermove', onMove);
-    box.removeEventListener('pointerleave', onLeave);
-    box.removeEventListener('pointerdown', onDown);
-    removeEventListener('keydown', onKey);
-    removeEventListener('hashchange', onHash);
-    removeEventListener('resize', onResize);
-    document.removeEventListener('visibilitychange', onVisibility);
-  }
-
-  /* ---------- the end ---------- */
-  // Normal end: the camera is already on the lab's view, so the overlay just goes.
-  // Skip: a short dip through the lab's own background colour hides the jump.
-  function finish(skipped, instant = false) {
+  function finish() {
     if (done) return;
     done = true;
     window.__introOn = false;
     markIntroSeen();
-    unlisten();
-    sound.ambience(0);
-    skipBtn.inert = true;
-    const clear = () => {
-      root.classList.remove('intro-on', 'intro-live', 'intro-seq', 'intro-ui', 'intro-out', 'intro-reveal');
-      retire();
-    };
-    const handOver = () => {
-      dir?.finish();
-      lab?.hold(false);
-      listeners.forEach((fn) => fn(skipped));
-    };
-    if (!skipped || instant || !dir) { handOver(); clear(); return; }
-    root.classList.add('intro-out');            // the veil comes up (CSS, .16 s)
-    setTimeout(() => {
-      handOver();
-      root.classList.add('intro-ui', 'intro-reveal');
-      setTimeout(clear, 360);                   // and fades off the lab
-    }, 180);
+    clearTimeout(loadTimer);
+    removeEventListener('hashchange', onHash);
+    page.forEach((el) => { el.inert = false; });
+    listeners.forEach((fn) => fn());
+    // the cards come in on .intro-ui (CSS); the classes go once they're in
+    root.classList.add('intro-ui');
+    setTimeout(() => root.classList.remove('intro-on', 'intro-ui'), 1400);
   }
 
-  const api = {
-    stageReady,
-    // the lab exists (held: it draws nothing until the intro lets go)
-    attach(scene) {
-      if (done) { scene.hold(false); return; }
-      lab = scene;
-      dir?.attach(scene);
-    },
-    abort() { finish(true, true); },
-    onDone(fn) { if (done) fn(true); else listeners.add(fn); },
-    get done() { return done; },
-    // for checks from the console or a test: window.__intro
-    get T() { return dir ? dir.T : -1; },
-    get phase() { return done ? 'done' : !dir ? 'loading' : dir.phase; },
-    get labReady() { return !!dir?.labReady; },
-    get ready() { return !!dir; },
-    get debug() { return dir?.debug; },
-    dive,
-    skip,
-    pause() { paused = true; dir?.pause(); },
-    resume() { paused = false; dir?.resume(); },
-    seek(t) {
-      if (!dir) return false;
-      paused = true;
-      if (t >= 0 && !started) { started = true; root.classList.add('intro-seq'); }
-      root.classList.toggle('intro-ui', t >= 19.8);
-      return dir.seek(t);
-    },
-  };
-  window.__intro = api;
-  return api;
+  // the lab takes over in place: called by the reef at the end of the film or
+  // on Skip intro, after prepare()
+  async function show({ sound = false } = {}) {
+    handing = true;
+    await reveal({ sound, instant: false });
+    finish();
+    // keyboard focus moves from the fading overlay to the experiment
+    document.getElementById('experiment')?.focus({ preventScroll: true });
+  }
+
+  // no reef (it didn't load, or something failed): the lab shows as it normally would
+  function bail(why) {
+    if (done) return;
+    if (why) console.warn('Intro:', why);
+    release?.();
+    if (handing) { finish(); return; }
+    handing = true;
+    Promise.resolve()
+      .then(() => reveal({ instant: true }))
+      .catch((err) => console.warn('The lab could not start.', err))
+      .finally(finish);
+  }
+
+  // The reef asks for the lab as the dive starts. Building it then would stall
+  // the push into the water, so wait until the film is playing (or the visitor
+  // skipped), plus a moment for playback to settle.
+  function filmStarted() {
+    return new Promise((resolve) => {
+      let el = null;
+      try { el = frame?.contentDocument?.getElementById('experience'); } catch { /* not ours */ }
+      if (!el) { resolve(); return; }
+      const check = () => {
+        const s = el.dataset.state;
+        if (s === 'done') { mo?.disconnect(); resolve(); return true; }
+        if (s === 'film') { mo?.disconnect(); setTimeout(resolve, 600); return true; }
+        return false;
+      };
+      let mo = null;
+      if (check()) return;
+      mo = new MutationObserver(check);
+      mo.observe(el, { attributes: true, attributeFilter: ['data-state'] });
+    });
+  }
+
+  // any change of tab or section (the nav, a link, the back button) ends it at once
+  function onHash() { bail(); }
+  addEventListener('hashchange', onHash);
+
+  function api() {
+    const a = {
+      onDone(fn) { if (done) fn(); else listeners.add(fn); },
+      get done() { return done; },
+      // for checks from the console or a test: window.__intro
+      get frame() { return frame?.isConnected ? frame : null; },
+      abort() { bail(); },
+    };
+    window.__intro = a;
+    return a;
+  }
+
+  try {
+    release = mountReef({
+      url: reefUrl(),
+      prepareExperiment: () => filmStarted().then(prepare),
+      showExperiment: show,
+      onError: (err) => bail(err),
+    });
+  } catch (err) {
+    bail(err);
+    return api();
+  }
+  frame = document.querySelector('iframe[data-reef-overlay]');
+  // the reef's bridge sets window.hydrogenIntro inside the frame; without it the
+  // page that loaded isn't the reef (a 404, an error page)
+  frame?.addEventListener('load', () => {
+    clearTimeout(loadTimer);
+    let ok = false;
+    try { ok = !!frame.contentWindow?.hydrogenIntro; } catch { /* not same-origin */ }
+    if (!ok) bail('the reef page did not load');
+  }, { once: true });
+  loadTimer = setTimeout(() => bail('the reef took too long to load'), LOAD_LIMIT_MS);
+  return api();
 }

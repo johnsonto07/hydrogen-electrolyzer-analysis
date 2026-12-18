@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04397a">
+<meta name="description" content="Explore a living reef, then follow water down to its molecules and into Johnson To’s electrolysis experiment.">
+<title>Splitting water with electricity · Johnson To</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='15' r='13' fill='%23ab8aff'/%3E%3Ccircle cx='9' cy='30' r='8' fill='%237be4ff'/%3E%3Ccircle cx='35' cy='30' r='8' fill='%237be4ff'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="./assets/canyon.webp">
+<link rel="preload" as="font" type="font/woff" href="./assets/manrope.woff" crossorigin>
+<link rel="stylesheet" href="reef.css">
+<script src="bridge.js"></script>
+<script type="module" src="reef.js"></script>
+</head>
+<body>
+<main id="experience" data-state="reef">
+ <div id="habitat" aria-hidden="true">
+   <div id="backdrop"></div>
+   <div class="depth"></div>
+   <canvas id="animals"></canvas>
+   <div id="rings"></div>
+ </div>
+ <div id="cinema" aria-hidden="true">
+  <video id="film" muted playsinline preload="none" aria-label="Water molecule and the reaction 2 H₂O yields 2 H₂ and O₂, followed by the electrolysis lab" aria-describedby="description"></video>
+ </div>
+ <canvas id="water" aria-hidden="true"></canvas>
+ <div id="flare"></div>
+ <div id="front">
+  <div class="intro">
+   <h1>Splitting water<br>with electricity.</h1>
+  </div>
+  <button id="dive" class="action" type="button">
+    <svg class="wave" viewBox="0 0 28 22" aria-hidden="true"><path d="M2 6Q5 3 8 5T14 5 20 5 26 5 M2 12Q5 9 8 11T14 11 20 11 26 11 M2 18Q5 15 8 17T14 17 20 17 26 17"/></svg>
+    <span>Dive in</span>
+  </button>
+ </div>
+ <aside id="finish" hidden>
+   <a class="action lab" href="https://hydrogen.johnsonto.com/#experiment" target="_blank" rel="noopener">Open experiment</a>
+   <button class="plain" id="again">Back to reef</button>
+ </aside>
+ <aside id="status" role="status" hidden>
+  <span id="statusText">Loading the dive…</span>
+  <button class="plain" id="resume" hidden>Continue</button>
+ </aside>
+ <nav id="controls" aria-label="Playback">
+   <button class="small" id="sound" aria-label="Sound" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="off" d="M16 10L21 15M16 15L21 10"/><path class="on" d="M16 8.6Q19 12 16 15.4M19 5.7Q24 12 19 18.3"/></svg>
+    <span>Sound off</span>
+   </button>
+   <button class="small" id="motion" aria-label="Pause reef" title="Pause reef">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" class="pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/><path class="play" fill="currentColor" d="M7 5l12 7-12 7z"/></svg>
+   </button>
+   <button class="small" id="back" title="Back to reef" hidden>Back to reef</button>
+   <a id="skip" class="lab small" href="https://hydrogen.johnsonto.com/#experiment" target="_blank" rel="noopener">
+     <span>Skip intro</span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M5 5q0-1 1-.35l9.8 6.6q.8.72 0 1.5L6 19.35Q5 20 5 19zM18 5h2v14h-2z"/></svg>
+   </a>
+ </nav>
+ <div id="progress" hidden><div></div></div>
+ <p id="description" class="sr">Move your pointer or touch the water to stir the fish. Dive in to follow a water molecule. An electrical pulse splits two water molecules into two hydrogen molecules and one oxygen molecule. A hydrogen bubble rises through the collection tube. The interactive experiment follows the film.</p>
+ <noscript><div id="nojs"><a href="https://hydrogen.johnsonto.com/#experiment">Open experiment</a></div></noscript>
+</main>
+</body>
+</html>

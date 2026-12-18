@@ -9,8 +9,7 @@ const LEVEL = 0.55;          // master level when on
 
 let ctx = null, master = null, noiseBuf = null;
 let on = readPref();
-let hum = null, bed = null, pourNoise = null, sea = null;
-let seaLevel = 0;
+let hum = null, bed = null, pourNoise = null;
 const live = { V: 0, I: 0, active: true };
 let nextBubble = 0, schedTimer = 0;
 const listeners = new Set();
@@ -97,27 +96,7 @@ function startLoops() {
   lfo.frequency.value = 5.5; lg.gain.value = 260;
   lfo.connect(lg).connect(pf.frequency); lfo.start();
   p.connect(pf).connect(pourNoise).connect(master); p.start();
-  // underwater ambience for the intro: low rumble with a slow swell, and a
-  // muffled hiss above it
-  sea = ctx.createGain(); sea.gain.value = 0;
-  const rumble = ctx.createBufferSource(); rumble.buffer = noiseBuf; rumble.loop = true;
-  const rl = ctx.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 260; rl.Q.value = 0.6;
-  const swell = ctx.createGain(); swell.gain.value = 0.7;
-  const sl = ctx.createOscillator(), sg = ctx.createGain();
-  sl.frequency.value = 0.13; sg.gain.value = 0.3;
-  sl.connect(sg).connect(swell.gain); sl.start();
-  rumble.connect(rl).connect(swell).connect(sea); rumble.start();
-  const hiss = ctx.createBufferSource(); hiss.buffer = noiseBuf; hiss.loop = true;
-  const hb = ctx.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 900; hb.Q.value = 0.5;
-  const hg = ctx.createGain(); hg.gain.value = 0.08;
-  hiss.connect(hb).connect(hg).connect(sea); hiss.start(0, 0.37);
-  sea.connect(master);
   applyLive();
-  applySea();
-}
-function applySea() {
-  if (!ctx || !sea) return;
-  sea.gain.setTargetAtTime(0.11 * seaLevel, ctx.currentTime, 0.6);
 }
 function applyLive() {
   if (!ctx) return;
@@ -171,27 +150,6 @@ const FX = {
     tone({ f: 70, f2: 34, a: 0.01, d: 0.9, peak: 0.22 });
     noise({ type: 'lowpass', f: 400, f2: 90, a: 0.01, d: 0.6, peak: 0.08 });
   },
-  // the intro's tap ripple
-  blip() { tone({ f: 380, f2: 760, a: 0.004, d: 0.12, peak: 0.03 }); },
-  // the charge building before the strike
-  charge(dur = 1.1) {
-    noise({ type: 'bandpass', f: 400, f2: 3200, q: 2.5, a: dur * 0.9, d: dur * 0.1, peak: 0.025 });
-    tone({ f: 90, f2: 180, type: 'sawtooth', a: dur * 0.9, d: dur * 0.1, peak: 0.012 });
-  },
-  // one short electric crackle for the strike
-  strike() {
-    FX.crackle(0.35);
-    tone({ f: 1600, f2: 140, type: 'sawtooth', a: 0.002, d: 0.14, peak: 0.035 });
-    noise({ type: 'highpass', f: 1800, a: 0.002, d: 0.1, peak: 0.06 });
-  },
-  // a burst of bubbles that thins out
-  bubbles(dur = 2.4) {
-    const n = Math.round(dur * 16);
-    for (let i = 0; i < n; i++) {
-      const at = Math.pow(Math.random(), 1.8) * dur, f = 420 + Math.random() * 900;
-      tone({ f, f2: f * (1.5 + Math.random()), a: 0.003, d: 0.04 + Math.random() * 0.04, peak: (0.02 + Math.random() * 0.02) * (1 - at / dur), at });
-    }
-  },
 };
 
 /* ---------------- public API ---------------- */
@@ -199,6 +157,7 @@ export const sound = {
   get on() { return on; },
   setOn(v) {
     on = !!v; writePref();
+    if (on) unlock();   // a click in the intro's frame also counts as one here
     if (master) master.gain.setTargetAtTime(on ? LEVEL : 0, ctx.currentTime, 0.05);
     listeners.forEach((fn) => fn(on));
   },
@@ -212,11 +171,6 @@ export const sound = {
     if (live.V === V && live.I === I && live.active === active) return;
     live.V = V; live.I = I; live.active = active;
     applyLive();
-  },
-  // underwater ambience level, 0..1 (the intro)
-  ambience(level) {
-    seaLevel = level;
-    applySea();
   },
   pouring(v) {
     if (!ctx) return;

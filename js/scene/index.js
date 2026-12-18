@@ -20,10 +20,10 @@ import { opFromState } from '../physics.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
-// opts.stage: a stage made earlier (the intro draws on it first). opts.held: the
-// intro is still drawing, so this scene's loop skips its frames until hold(false).
-export function createExperimentScene(canvas, ui, { stage = null, held = false } = {}) {
-  const st = stage || createStage(canvas);
+// opts.held: the first-visit intro (js/intro.js) is still on screen, so the loop
+// draws nothing until hold(false).
+export function createExperimentScene(canvas, ui, { held = false } = {}) {
+  const st = createStage(canvas);
   const { scene, camera, controls, composer, renderer } = st;
 
   const table = buildTable({ reflect: !st.isMobile });
@@ -186,7 +186,7 @@ export function createExperimentScene(canvas, ui, { stage = null, held = false }
   // --- camera moves (reset view, trial close-up) ---
   let fly = null;
   function flyTo(tgt, pos, seconds = 1.1) {
-    if (fly) tickers.delete(fly);
+    if (fly) { tickers.delete(fly); fly.end?.(); }
     st.stopSpring();
     const from = { pos: camera.position.clone(), tgt: controls.target.clone() };
     let t = 0;
@@ -205,9 +205,62 @@ export function createExperimentScene(canvas, ui, { stage = null, held = false }
   st.onDrag((on) => {
     if (!on || !fly) return;
     tickers.delete(fly);
+    fly.end?.();
     fly = null;
     st.holdOrbit('fly', false);
   });
+
+  // --- arriving from the intro film ---
+  // The film (reef/assets/electrolysis.mp4) ends on a front view of the beaker
+  // and both tubes from just above the rim. The lab's first frame is drawn from
+  // about the same spot, with the projection centred on the whole canvas as the
+  // film is; then the camera eases back to the home view while the projection
+  // shifts onto the part of the canvas the cards leave free.
+  // FILM_VIEW is tuned against the film's last frame at 16:9: the beaker's rim,
+  // width and water line line up (the film's beaker is a little wider for its
+  // height and its tubes are longer, so the rest differs; the 520 ms crossfade
+  // covers that).
+  const FILM_VIEW = { target: v(0.4, 9.9, 0), polar: 1.39, azimuth: 0, dist: 28 };
+  function filmView(f = FILM_VIEW) {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    // The film is letterboxed (object-fit: contain) when the screen isn't 16:9,
+    // so on taller screens the camera backs off to keep the beaker the same size
+    // on screen as in the film.
+    const scale = Math.max(1, (16 / 9) / (w / h));
+    const target = f.target.clone();
+    const position = target.clone().add(new THREE.Vector3().setFromSphericalCoords(f.dist * scale, f.polar, f.azimuth));
+    return { target, position };
+  }
+  function arrive(seconds = 3.2, view = FILM_VIEW) {
+    if (fly) { tickers.delete(fly); fly.end?.(); }
+    st.stopSpring();
+    const from = filmView(view), to = st.homeView();
+    camera.position.copy(from.position);
+    controls.target.copy(from.target);
+    st.setOffsetMix(0);
+    controls.update();
+    st.holdOrbit('fly', true);
+    st.holdOrbit('arrive', true);
+    if (st.reduceMotion.matches) seconds = 0.001;
+    let t = 0, ended = false;
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      st.setOffsetMix(1);
+      // let the visitor look around before the idle orbit starts
+      setTimeout(() => st.holdOrbit('arrive', false), 8000);
+    };
+    fly = (dt) => {
+      t = Math.min(1, t + dt / seconds);
+      const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      camera.position.lerpVectors(from.position, to.position, k);
+      controls.target.lerpVectors(from.target, to.target, k);
+      st.setOffsetMix(k);
+      if (t >= 1) { tickers.delete(fly); fly = null; st.holdOrbit('fly', false); end(); }
+    };
+    fly.end = end;
+    tickers.add(fly);
+  }
 
   // --- trial visuals: gas in the tubes, the predicted line, label anchors ---
   const T = GEO.tube;
@@ -293,13 +346,20 @@ export function createExperimentScene(canvas, ui, { stage = null, held = false }
     addSoda: () => sodaFx.add(),
     busy: () => pour.busy() || sodaFx.busy() || improved.moving,
     improved,
-    // the intro (js/intro/director.js) draws on this stage first; while it holds
-    // the scene, it steps the scene's animations itself and draws the frames
+    // the intro (js/intro.js): the scene is built under it while the film plays
+    // and draws nothing until hold(false)
     hold(on) {
       held = !!on;
       if (!held) { timer.update(); renderer.shadowMap.needsUpdate = true; }
     },
-    step(dt) { for (const t of tickers) t(dt); },
+    // compile the shaders and draw once, out of sight, so the first visible
+    // frame doesn't stall
+    async warm() {
+      try { await renderer.compileAsync(scene, camera); } catch { /* compiles on first draw instead */ }
+      composer.render(0);
+      renderer.shadowMap.needsUpdate = true;
+    },
+    arrive,
     get smallMl() { return pour.smallMl; },
     get pourPhase() { return pour.phase; },
     resetSetup() { pour.reset(); },
