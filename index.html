@@ -22,10 +22,11 @@
   <link rel="stylesheet" href="css/site.css">
   <script>
     // Intro (js/intro.js, reef/): plays on the first visit and again on every
-    // reload (F5, Ctrl+R, Ctrl+Shift+R), or with ?intro. Only on the Experiment
-    // tab, never with reduced motion. If the script that runs it never starts,
-    // it is dropped. Without it, the 3D library starts loading right away; with
-    // it, the reef loads first and the lab only once the dive starts.
+    // reload (F5, Ctrl+R, Ctrl+Shift+R), or with ?intro. Never with reduced
+    // motion, and a direct link to a section (#experiment, #findings, ...) goes
+    // straight there; ?intro#experiment still plays it. If the script that runs
+    // it never starts, it is dropped. Without it, the 3D library starts loading
+    // right away; with it, the reef loads first and the lab once the film starts.
     (function (d) {
       var seen = false, reload = false, h = location.hash.slice(1);
       try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}
@@ -33,9 +34,11 @@
         var nav = performance.getEntriesByType('navigation')[0];
         reload = nav ? nav.type === 'reload' : performance.navigation.type === 1;
       } catch (e) {}
-      if (reload || /[?&]intro\b/.test(location.search)) seen = false;
+      var replay = /[?&]intro\b/.test(location.search);
+      if (reload || replay) seen = false;
       var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (seen || reduce || (h && h !== 'experiment')) {
+      var direct = h && !(replay && h === 'experiment');
+      if (seen || reduce || direct) {
         var l = document.createElement('link');
         l.rel = 'modulepreload'; l.href = 'vendor/three/three.module.min.js';
         document.head.appendChild(l);
