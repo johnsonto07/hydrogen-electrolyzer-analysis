@@ -39,7 +39,7 @@ function sprite(ctx,c,images,turns,passages){
    ctx.rotate(-Math.atan2(Math.sin(c.pitch)*Math.cos(c.yaw),Math.cos(c.pitch))-.034*c.roll)
    if((k!==0||!turning)&&Math.cos(c.yaw)<0)ctx.scale(-1,1)
  }
- ctx.globalAlpha=k?1-c.haze:1
+ ctx.globalAlpha=(k?1-c.haze:1)*(c.visibility??1)
  ctx.drawImage(img,col*sw,row*sh,sw,sh,-width*.5,-height*.553,width,height)
  if(!k){
    // The shark is painted first. Attenuate its contrast with water color,
@@ -54,13 +54,14 @@ function sprite(ctx,c,images,turns,passages){
 export function paintSchool(ctx,creatures,W,H,rect,images,turns,passages,reefs){
  ctx.clearRect(0,0,W,H)
  const sorted=creatures.filter(c=>c.inView).sort((a,b)=>a.z-b.z)
- const mask=img=>{
+ const mask=(img,area)=>{
+   if(area.passed)return
    ctx.globalCompositeOperation='destination-out'
-   ctx.drawImage(img,rect.left,rect.top,rect.width,rect.height)
+   ctx.drawImage(img,area.left,area.top,area.width,area.height)
    ctx.globalCompositeOperation='source-over'
  }
  for(const c of sorted)if(!c.front)sprite(ctx,c,images,turns,passages)
- mask(reefs[0])
+ mask(reefs[0],rect.middle||rect)
  for(const c of sorted)if(c.front)sprite(ctx,c,images,turns,passages)
- mask(reefs[1])
+ mask(reefs[1],rect.near||rect)
 }

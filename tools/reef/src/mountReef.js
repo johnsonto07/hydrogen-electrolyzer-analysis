@@ -53,7 +53,8 @@ export function mountReef({
     try {
       await warmUp()
       if (closed) return
-      await showExperiment({sound: !!event.detail.sound})
+      const reason = event.detail.reason || 'complete'
+      await showExperiment({sound: !!event.detail.sound, reason})
       if (closed) return
       const immediate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (immediate) return release()

@@ -4,9 +4,8 @@ if (window.frameElement?.hasAttribute('data-reef-overlay')) {
     new CustomEvent(type, { detail: data })
   )
   const $ = id => document.getElementById(id)
-  // The host's lab takes over in place, so the standalone page's end panel
-  // (Open experiment, Back to reef) never shows here.
-  document.documentElement.classList.add('embedded')
+  // (reef.js sees window.hydrogenIntro.onExperiment and marks the page
+  // data-embedded, which hides the standalone end panel.)
   // If the lab needs a moment once the film is over, say so. Not once the
   // overlay has started to fade: the frame goes as soon as the lab is on screen.
   const opening = () => setTimeout(() => {
@@ -17,7 +16,8 @@ if (window.frameElement?.hasAttribute('data-reef-overlay')) {
     status.hidden = false
   }, 400)
 
-  // Ask for the lab once. From then on the reef takes no input (it is fading out).
+  // Ask for the lab once: { sound, reason: 'complete' | 'skip' }. From then on
+  // the reef takes no input (it is fading out).
   let handing = false
   function handOver(data) {
     if (handing) return
@@ -28,11 +28,12 @@ if (window.frameElement?.hasAttribute('data-reef-overlay')) {
   }
   window.addEventListener('keydown', e => { if (handing) e.stopImmediatePropagation() }, true)
 
-  // The film is still pulling back from the beaker on its last frame. Ask for the
-  // lab LEAD seconds before that, so the overlay's 520 ms fade runs while the film
-  // is still moving and the lab's camera (following the film's clock) carries the
-  // motion on. timeupdate only fires every quarter second or so; the last stretch
-  // is watched frame by frame.
+  // The film (assets/dive.mp4: the 7 s dive, then from 7 s the chemistry, the
+  // reef's 'film' state) is still pulling back from the beaker on its last frame.
+  // Ask for the lab LEAD seconds before that, so the overlay's 520 ms fade runs
+  // while the film is still moving and the lab's camera (following the film's
+  // clock) carries the motion on. timeupdate only fires every quarter second or
+  // so; the last stretch is watched frame by frame.
   const LEAD = 0.7
   document.addEventListener('DOMContentLoaded', () => {
     const film = $('film'), root = $('experience')
@@ -42,7 +43,7 @@ if (window.frameElement?.hasAttribute('data-reef-overlay')) {
     function watch() {
       if (handing || root.dataset.state !== 'film' || film.paused) { watching = false; return }
       if (remaining() <= LEAD) {
-        handOver({ sound: $('sound')?.getAttribute('aria-pressed') === 'true' })
+        handOver({ sound: $('sound')?.getAttribute('aria-pressed') === 'true', reason: 'complete' })
         film.addEventListener('ended', opening, { once: true })
         return
       }

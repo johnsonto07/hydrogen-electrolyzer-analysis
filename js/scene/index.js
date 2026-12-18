@@ -211,11 +211,11 @@ export function createExperimentScene(canvas, ui, { held = false } = {}) {
   });
 
   // --- arriving from the intro film ---
-  // The film (reef/assets/electrolysis.mp4) ends on a front view of the beaker
-  // and both tubes from just above the rim. The lab's first frame is drawn from
-  // about the same spot, with the projection centred on the whole canvas as the
-  // film is; then the camera settles at the home view while the projection
-  // shifts onto the part of the canvas the cards leave free.
+  // The film (reef/assets/dive.mp4, whose last 16 s are the chemistry) ends on a
+  // front view of the beaker and both tubes from just above the rim. The lab's
+  // first frame is drawn from about the same spot, with the projection centred
+  // on the whole canvas as the film is; then the camera settles at the home view
+  // while the projection shifts onto the part of the canvas the cards leave free.
   // FILM_VIEW is tuned against the film's last frame at 16:9: the beaker's rim
   // and width line up (the film's water is higher and its tubes are longer, so
   // the rest differs; the crossfade covers that).

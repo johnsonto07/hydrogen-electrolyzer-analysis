@@ -28,8 +28,8 @@ h1{margin:0;font-size:clamp(2.125rem,min(5.42vw,10.1vh),7.7rem);line-height:1.04
 #skip{margin-left:auto}
 #skip svg{width:20px}
 #sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on,#motion.interrupted .pause,#motion:not(.interrupted) .play{display:none}
-#cinema{display:grid;place-items:center;opacity:0;overflow:hidden}
-video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;display:block}
+#cinema{opacity:0;overflow:hidden;background:radial-gradient(ellipse 95% 57% at 71% 8%,#073c6a66,transparent),linear-gradient(#03132b,#0b0d26)}
+#film{display:block;position:absolute;top:0;left:0;width:1600px;height:900px;max-width:none;transform-origin:top left;will-change:transform}
 #water{mix-blend-mode:screen}
 #flare{background:radial-gradient(ellipse at center,#f4ffff 0%,#6fdfff 34%,#018ef466 75%,transparent);opacity:0}
 #finish,#status{position:absolute;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1.35rem;left:0;right:0;padding:1.4rem}
@@ -55,12 +55,10 @@ video{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;displa
  #finish{padding-bottom:16vh;flex-direction:column;gap:1rem}
  #controls{gap:0}
 }
-@media(max-width:400px){#back{font-size:.82rem}#sound span{display:none}#sound{width:44px}}
 @media(max-height:500px) and (orientation:landscape){#controls{padding-top:1rem;padding-bottom:max(.2rem,env(safe-area-inset-bottom))}.intro{top:40%}.action{padding:.7em 1.23em;min-height:2.9rem}#finish{padding-bottom:1.25rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
-@media(max-aspect-ratio:11/10){
- #cinema{background:radial-gradient(ellipse 110% 43% at 50% 42%,#124670,transparent 98%),linear-gradient(#031126,#090a20)}
- #cinema video{width:100vw;height:56.25vw;max-height:100%;top:50%;margin-top:-28.125vw}
- #experience[data-state=film] video,#experience[data-state=done] video{mask-image:linear-gradient(transparent,#000 5%,#000 95%,transparent)!important}
-}
-.embedded #finish{display:none!important}
+@media(max-width:480px){#back{font-size:.875rem}#sound span{display:none}#sound{width:44px}}
+@media(max-width:350px){#controls{padding-inline:.5rem}#back{padding-inline:.1rem}}
+#spill{position:absolute;inset:-8%;width:116%;height:116%;pointer-events:none;opacity:.63;filter:blur(4.25vmax) saturate(1.08);transition:opacity .25s}
+[data-embedded=true] #finish{display:none}
+@media(min-aspect-ratio:11/10){#spill{opacity:.48}}

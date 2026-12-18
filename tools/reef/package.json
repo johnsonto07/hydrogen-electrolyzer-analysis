@@ -3,7 +3,7 @@
   "name": "hydrogen-intro",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/reef.js --bundle --format=esm --splitting --minify --chunk-names=[name] --outdir=../../reef"
+    "build": "esbuild src/reef.js --bundle --format=esm --splitting --minify --chunk-names=[name]-[hash] --outdir=../../reef"
   },
   "dependencies": {
     "three": "0.180.0"

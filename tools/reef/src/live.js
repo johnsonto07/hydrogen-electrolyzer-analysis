@@ -11,6 +11,7 @@ varying vec3 vRest;
 uniform float reefClock;
 uniform float sharkSkin;
 uniform float animalHaze;
+uniform float visibilityInWater;
 uniform sampler2D coralMask;
 uniform vec2 viewSize;
 uniform vec4 reefBounds;
@@ -52,7 +53,7 @@ const sheen = `
   outgoingLight+=mix(vec3(.12,.11,.17),vec3(.24,.94,1.30),up)*pow(rim,3.)*(.59+.48*sharkSkin);
   vec2 screenPoint=vec2(gl_FragCoord.x,viewSize.y-gl_FragCoord.y);
   vec2 bottomUV=(screenPoint-reefBounds.xy)/reefBounds.zw;
-  if(texture2D(coralMask,bottomUV).a>.48) discard;
+  if(bottomUV.x>=0. && bottomUV.x<=1. && bottomUV.y>=0. && bottomUV.y<=1. && texture2D(coralMask,bottomUV).a>.48) discard;
   vec3 waterTint=mix(vec3(.004,.067,.455),vec3(.015,.255,.68),smoothstep(.22,.94,bottomUV.x));
   outgoingLight=mix(outgoingLight*(1.-.38*animalHaze),waterTint,animalHaze);
 `
@@ -73,7 +74,7 @@ export async function setup(canvas, creatures, root, context, reefs) {
  sun(0x72f6ff,3.85,.44,1.28,-.82)
  sun(0xffdadb,.46,-.07,-.5,.49)
  const time={value:0}
- const viewSize=new Vector2(),reefBounds=new Vector4()
+ const viewSize=new Vector2(),nearBounds=new Vector4(),middleBounds=new Vector4()
  const masks=reefs.map(img=>{
    const tex=new Texture(img)
    tex.flipY=false;tex.needsUpdate=true
@@ -93,10 +94,13 @@ export async function setup(canvas, creatures, root, context, reefs) {
     node.frustumCulled=false
     node.material=node.material.clone()
     c.hazeUniform={value:c.haze||0}
+    c.factorUniform={value:1}
+    node.material.transparent=true
+    node.material.forceSinglePass=true
     node.material.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,{reefClock:time,sharkSkin:{value:c.kind===0?1:0},animalHaze:c.hazeUniform,coralMask:{value:masks[c.front?1:0]},viewSize:{value:viewSize},reefBounds:{value:reefBounds}})
+      Object.assign(shader.uniforms,{reefClock:time,sharkSkin:{value:c.kind===0?1:0},animalHaze:c.hazeUniform,visibilityInWater:c.factorUniform,coralMask:{value:masks[c.front?1:0]},viewSize:{value:viewSize},reefBounds:{value:c.front?nearBounds:middleBounds}})
       shader.vertexShader='varying vec3 vRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRest=position;')
-      shader.fragmentShader=caustics+shader.fragmentShader.replace('#include <opaque_fragment>',sheen+'\n#include <opaque_fragment>')
+      shader.fragmentShader=caustics+shader.fragmentShader.replace('#include <opaque_fragment>',sheen+'\n#include <opaque_fragment>\ngl_FragColor.a*=visibilityInWater;')
     }
     node.material.customProgramCacheKey=()=> 'caustics-1'
    })
@@ -115,12 +119,15 @@ export async function setup(canvas, creatures, root, context, reefs) {
      time.value=t
      renderer.getDrawingBufferSize(viewSize)
      const rx=viewSize.x/w,ry=viewSize.y/h
-     reefBounds.set(rect.left*rx,rect.top*ry,rect.width*rx,rect.height*ry)
+     const bounds=(v,r)=>r.passed?v.set(w*rx*3,h*ry*3,w*rx,h*ry):v.set(r.left*rx,r.top*ry,r.width*rx,r.height*ry)
+     bounds(nearBounds,rect.near||rect)
+     bounds(middleBounds,rect.middle||rect)
      for(const c of creatures){
        const model=c.model
        model.visible=c.inView
        if(!model.visible)continue
        c.hazeUniform.value=c.haze
+       c.factorUniform.value=c.visibility??1
        c.mixer.setTime(c.swimTime)
        model.scale.setScalar(c.length)
        model.position.set(c.x-w/2,h/2-c.y,c.z)
