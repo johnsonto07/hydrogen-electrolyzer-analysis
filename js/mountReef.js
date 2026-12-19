@@ -54,14 +54,28 @@ export function mountReef({
       await warmUp()
       if (closed) return
       const reason = event.detail.reason || 'complete'
-      await showExperiment({sound: !!event.detail.sound, reason})
+      frame.style.pointerEvents = 'none'
+      const shown = await showExperiment({sound: !!event.detail.sound, reason, focus: event.detail.focus || null})
       if (closed) return
       const immediate = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (immediate) return release()
-      frame.style.transition = 'opacity 520ms ease-in-out'
+      const ms = shown?.fadeMs ?? 520
+      // the film's sound fades with the picture
+      let film = null
+      try { film = frame.contentDocument?.getElementById('film') } catch {}
+      if (film && !film.muted) {
+        const v0 = film.volume, t0 = performance.now()
+        const down = now => {
+          const k = Math.min(1, (now - t0) / ms)
+          film.volume = v0 * (1 - k)
+          if (k < 1 && !closed) requestAnimationFrame(down)
+        }
+        requestAnimationFrame(down)
+      }
+      frame.style.transition = `opacity ${ms}ms ease-in-out`
       frame.style.opacity = '0'
       frame.addEventListener('transitionend', release, {once:true})
-      timeout = setTimeout(release, 650)
+      timeout = setTimeout(release, ms + 130)
     } catch (error) {
       release()
       onError(error)

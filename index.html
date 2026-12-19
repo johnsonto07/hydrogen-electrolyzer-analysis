@@ -84,7 +84,7 @@
   <!-- ===================== Experiment ===================== -->
   <main id="experiment" class="view view-experiment" aria-label="Interactive experiment" tabindex="-1">
     <div class="stage" data-stage>
-      <canvas class="scene-canvas" data-canvas aria-label="3D model of the electrolysis setup. Drag to look around, click a part to learn about it."></canvas>
+      <canvas class="scene-canvas is-grab" data-canvas tabindex="0" aria-label="3D model of the electrolysis setup. Drag to look around, click a part to learn about it, drag a dial to change the supply. With the model focused, the arrow keys turn it, plus and minus zoom, and Home resets the view."></canvas>
       <div class="scene-fallback" data-fallback hidden>
         <p>The 3D scene needs WebGL, which this browser has turned off. The <a href="#findings">Findings</a> tab has the full write-up.</p>
       </div>
@@ -147,6 +147,12 @@
         </div>
         <div class="vscale-bottom"><span>0</span><span class="vscale-onset-label">3.1 onset</span><span>6.5</span></div>
       </div>
+      <!-- the supply's current limit: the A dials in the scene set the same value -->
+      <div class="limit more" data-limit>
+        <div class="limit-top"><label for="limit-input">Current limit</label><span class="limit-val"><b data-limit-val>10.00</b><small>A</small></span></div>
+        <input type="range" id="limit-input" class="limit-range" data-limit-input min="-2" max="1" step="0.005" value="1">
+        <div class="limit-bottom"><span>0.01</span><span class="supply-mode" data-supply-mode data-mode="cv">C.V · constant voltage</span><span>10 A</span></div>
+      </div>
       <div class="setup extra" data-setup>
         <div class="setup-head"><span>Setup</span><button type="button" class="link-btn" data-setup-reset hidden>Reset setup</button></div>
         <div class="srow"><span class="sl">Liquid</span><span class="sv"><b data-s="level">500</b><small>mL</small></span>
@@ -192,6 +198,11 @@
         <button type="button" class="chip-btn" data-trial-finish>Finish now</button>
         <button type="button" class="chip-btn" data-trial-stop>Stop</button>
       </div>
+    </div>
+    <!-- beside the tubes in the lab view; placed by the scene (js/lab/index.js) -->
+    <div class="gas-badges">
+      <button type="button" class="gas-badge" data-gas-badge="h2" hidden aria-label="Hydrogen forms at the cathode"><b>H<sub>2</sub></b><span>Cathode</span></button>
+      <button type="button" class="gas-badge is-o2" data-gas-badge="o2" hidden aria-label="Oxygen forms at the anode"><b>O<sub>2</sub></b><span>Anode</span></button>
     </div>
     <div class="tube-labels" aria-hidden="true">
       <span class="tlabel" data-tl="h2" hidden>H<sub>2</sub> <b>0.00</b> mL</span>

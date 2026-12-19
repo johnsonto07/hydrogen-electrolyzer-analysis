@@ -7,10 +7,10 @@ export const PARTS = {
     line: 'Pushes current through the water at the voltage you set.',
     kicker: 'Power',
     body: `
-      <p>This box turns wall power into a steady DC voltage. The red display shows three things: the voltage you set (V), the current flowing through the cell (A), and the power (W = V × A).</p>
+      <p>This box turns wall power into a steady DC voltage. The red display shows three things: the voltage it delivers (V), the current flowing through the cell (A), and the power (W = V × A).</p>
       <h3>Role in the reaction</h3>
       <p>Electrons leave the black (−) post, split water at one rod, and come back through the red (+) post from the other rod. More voltage pushes more current, and every 2 electrons make one H<sub>2</sub> molecule.</p>
-      <p class="spec"><b>My spec:</b> benchtop supply, 0–30 V and 0–10 A, run in constant-voltage mode (the C.V light). Fine and coarse knobs set the voltage. I tested 4.0 to 6.5 V in 0.5 V steps.</p>`,
+      <p class="spec"><b>My spec:</b> benchtop supply, 0–30 V and 0–10 A, run in constant-voltage mode (the C.V light). The upper pair of knobs sets the voltage, the lower pair the current limit. I tested 4.0 to 6.5 V in 0.5 V steps.</p>`,
     learn: 'faraday',
   },
   beaker: {
@@ -98,7 +98,7 @@ export const PARTS = {
     body: `
       <p>A small beaker of plain water. Adding it raises the liquid level, which puts more of each rod underwater (more current), but also dilutes the baking soda (less conductive).</p>
       <h3>Try it</h3>
-      <p>Click the beaker to pour 100 mL into the cell, or hold to keep pouring. The cell is 10.4 cm across inside, so 100 mL raises the level about 1.2 cm. Fill it past the rim and it spills.</p>`,
+      <p>Click the beaker to pour 100 mL into the cell. The cell is 10.4 cm across inside, so 100 mL raises the level about 1.2 cm. Pours stop at the cell's 1000 mL mark.</p>`,
     learn: 'electrolyte',
   },
   bag: {
@@ -116,10 +116,10 @@ export const PARTS = {
   },
   knob_vCoarse: {
     name: 'V-COARSE knob',
-    line: 'Drag or scroll to change the voltage in big 0.5 V steps.',
+    line: 'Drag or scroll to change the voltage in big steps.',
     kicker: 'Control',
     body: `
-      <p>Turns the voltage up or down in big steps. Drag it (up or right raises the voltage) or scroll over it with a mouse wheel. The display and the readout update as you go.</p>
+      <p>Turns the voltage up or down in big steps. Drag it (up or right raises the voltage) or scroll over it with a mouse wheel, 0.5 V a notch. The display and the readout update as you go.</p>
       <h3>What to watch</h3>
       <p>Below about 3.1 V almost nothing happens: the voltage is used up getting the reaction started. Above that, bubbles appear and speed up as the current rises.</p>
       <p class="spec"><b>Range here:</b> 0 to 6.5 V, my highest tested voltage. My trials covered 4.0 to 6.5 V.</p>`,
@@ -127,29 +127,39 @@ export const PARTS = {
   },
   knob_vFine: {
     name: 'V-FINE knob',
-    line: 'Drag or scroll for small 0.05 V steps.',
+    line: 'Drag or scroll for small steps.',
     kicker: 'Control',
     body: `
       <p>The same voltage as the coarse knob, in small steps, for landing on an exact value. Drag it or scroll over it.</p>
-      <p class="spec"><b>Step:</b> 0.05 V, for landing on a value like 5.50 V.</p>`,
+      <p class="spec"><b>Step:</b> 0.01 V when dragged, 0.05 V a scroll notch.</p>`,
     learn: 'onset',
   },
   knob_aCoarse: {
     name: 'A-COARSE knob',
-    line: 'Current limit. Left turned up, so the supply holds the voltage steady.',
+    line: 'Sets the current limit. Drag it down to make the supply hold a current.',
     kicker: 'Control',
     body: `
-      <p>Sets the most current the supply will allow. As long as the limit is above what the cell draws (about 0.2 A at 6.5 V), the supply stays in constant-voltage mode (the C.V light) and holds the voltage you set.</p>
-      <p class="spec">This knob isn't used on this page.</p>`,
+      <p>Sets the most current the supply will allow. As long as the limit is above what the cell draws (about 0.2 A at 6.5 V in my setup), the supply stays in constant-voltage mode (the green C.V light) and delivers the voltage you set.</p>
+      <h3>Try it</h3>
+      <p>Drag it down below what the cell draws. The supply lowers its voltage until the current equals the limit, and the amber C.C light comes on. The readout shows the voltage it delivers. More in the readout has a slider for the same limit.</p>
+      <p class="spec">I left it turned up for all my runs, so they were all constant voltage. Its range here is the supply's 0–10 A.</p>`,
     learn: 'faraday',
   },
   knob_aFine: {
     name: 'A-FINE knob',
-    line: 'Fine current limit. Not needed in voltage mode.',
+    line: 'Fine steps for the current limit.',
     kicker: 'Control',
     body: `
-      <p>Fine adjustment for the current limit. With the limit above what the cell draws, the supply runs in constant-voltage mode and this knob doesn't change the experiment.</p>
-      <p class="spec">This knob isn't used on this page.</p>`,
+      <p>Fine adjustment for the current limit, for landing on a value like 0.100 A. With the limit above what the cell draws, the supply runs in constant-voltage mode and this knob changes nothing.</p>
+      <p class="spec"><b>Step:</b> 0.5 mA when dragged, 10 mA a scroll notch.</p>`,
+    learn: 'faraday',
+  },
+  power: {
+    name: 'Power switch',
+    line: 'Click to turn the supply off or on.',
+    kicker: 'Control',
+    body: `
+      <p>Turns the supply's output off and on. With it off, no current flows and no gas forms.</p>`,
     learn: 'faraday',
   },
   /* ---------- the improved setup (predicted, not built) ---------- */

@@ -6,8 +6,10 @@
 // (it creeps up as the cell warms), and everything shown is a prediction.
 import * as State from './state.js';
 import {
-  opFromState, measuredAt, testedRange, bracket, isOriginalSetup, startSodaG, improvedOp, IMPROVED,
+  measuredAt, testedRange, bracket, isOriginalSetup, startSodaG, improvedOp, IMPROVED,
 } from './physics.js';
+// the operating point the supply delivers (its current limit and power switch included)
+import { output } from './supply.js';
 
 const M = window.H2Model;
 const REFILL_S = 0.7;      // tubes refill before a new run
@@ -56,10 +58,11 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
   function start() {
     if (phase === 'running' || phase === 'refill') return;
     if (scene.busy && scene.busy()) { ui.toast('One moment, still pouring'); return; }
+    if (State.get().off) { ui.toast('The supply is off. Turn it on with its green switch.'); return; }
     hideResult();
     mode = State.get().mode;
     RUN_S = runSFor(mode);
-    op = opFromState(State.get());
+    op = output(State.get());
     State.lock('trial');
     $('[data-trial-total]').textContent = ` / ${fmtClock(RUN_S)}`;
     t = 0;
@@ -129,12 +132,15 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     t += step;
     if (mode === 'improved') {
       // current at the solution's temperature; the heat above the thermoneutral
-      // voltage warms 900 g of solution (no losses to the room: an upper bound)
+      // voltage warms 900 g of solution (no losses to the room: an upper bound).
+      // A current limit holds the current at most at the limit as the cell warms
+      // (the supply lowers its voltage; the heat is taken in proportion).
       const now = improvedOp(op.V, Tk);
-      Q += now.I * step;
-      Tk += now.heatW * step / (IMPROVED.massG * CP);
+      const I = Math.min(now.I, op.limitA ?? Infinity);
+      Q += I * step;
+      Tk += (now.I > 0 ? now.heatW * (I / now.I) : 0) * step / (IMPROVED.massG * CP);
       while (t >= nextLog - 1e-9 && nextLog <= RUN_S) {
-        log.push(now.I);
+        log.push(I);
         nextLog += 1;
         logged = true;
       }
@@ -246,7 +252,7 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
 
   function showImprovedResult() {
     const V = op.V, tEnd = t;
-    const mine = opFromState({ ...State.get(), mode: 'mine' });
+    const mine = output({ ...State.get(), mode: 'mine' });
     const faraday = M.faradayVolume(Q, 1);
     const mineVol = mine.vol60Measured * (tEnd / 60);
     $('[data-result-title]').textContent = `${f(V, 2)} V for ${fmtClock(tEnd)}, predicted`;
@@ -278,12 +284,13 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     if (mode === 'improved') { showImprovedResult(); return; }
     const V = op.V;
     const testedV = measuredAt(V);
-    const same = isOriginalSetup(State.get());
+    // my runs were all at the full voltage setting (no current limit)
+    const same = isOriginalSetup(State.get()) && !op.cc;
     const tested = same ? testedV : null;     // only compare with my runs when the setup matches them
     const [lo, hi] = testedRange();
     const expected = op.vol60Measured, predicted = op.vol60;
     const fePct = f(op.fe * 100, 1);
-    const feText = testedV ? `my measured ${fePct}%` : V >= lo && V <= hi ? `my interpolated ${fePct}%` : `an assumed ${fePct}%`;
+    const feText = !same ? `an assumed ${fePct}%` : testedV ? `my measured ${fePct}%` : V >= lo && V <= hi ? `my interpolated ${fePct}%` : `an assumed ${fePct}%`;
     $('[data-result-title]').textContent = `${f(V, 2)} V for 60 s`;
 
     const max = Math.max(predicted, expected, tested ? tested.H + tested.Hsd : 0, 1e-6);
@@ -303,8 +310,10 @@ export function createTrial({ scene, ui, onPhase, onLog }) {
     let note;
     if (op.I < 1e-4) {
       note = 'Below the ~3.1 V onset the cell passes almost no current, so almost no gas collects.';
+    } else if (op.cc) {
+      note = `The supply held the current at its ${f(op.limitA, 3)} A limit by lowering its voltage to ${f(V, 2)} V. My runs were all at the voltage set, so there’s no real run to compare with, and the ${fePct}% efficiency is assumed.`;
     } else if (!same) {
-      note = `You changed the setup, so there’s no real run to compare with. My runs used 500 mL, about ${f(startSodaG(), 1)} g of baking soda and 38 mm spacing; the current here (${f(op.I, 3)} A) is the model’s.`;
+      note = `You changed the setup, so there’s no real run to compare with. My runs used 500 mL, about ${f(startSodaG(), 1)} g of baking soda and 38 mm spacing; the current here (${f(op.I, 3)} A) is the model’s, and the ${fePct}% efficiency is assumed.`;
     } else if (tested) {
       const diff = Math.abs(op.I - tested.I) / tested.I * 100;
       note = `This run uses the model’s current, ${f(op.I, 3)} A. My real runs at ${f(V, 1)} V averaged ${f(tested.I, 3)} A (${f(diff, 0)}% apart), which is why the last two numbers differ a little.`;

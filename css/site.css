@@ -113,6 +113,11 @@ body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px soli
 /* ---------- Experiment view ---------- */
 .view-experiment{position:fixed;inset:0}
 .stage{position:absolute;inset:0}
+/* the lab's backdrop: a violet glow behind the bench, as in the lab kit's design */
+.view-experiment .stage{background:radial-gradient(ellipse 60% 57% at 40% 47%, #4a3775 0%, #221635 42%, #110b21 74%, #0d0819 100%)}
+@media (max-width:760px) and (orientation:portrait), (max-width:620px){
+  .view-experiment .stage{background:radial-gradient(ellipse 80% 42% at 50% 40%, #4a3775 0%, #221635 42%, #110b21 74%, #0d0819 100%)}
+}
 .scene-canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
 .scene-canvas.is-pointing{cursor:pointer}
 .scene-canvas.is-grab{cursor:grab}
@@ -172,6 +177,36 @@ body[data-view="findings"] .topnav{background:var(--f-bg);border-bottom:1px soli
 .vscale-bottom{position:relative}
 .vscale-onset-label{position:absolute;left:calc(var(--onset) * 100%);transform:translateX(-50%)}
 .readout-note{margin:6px 0 0;font-size:12px;line-height:1.4;color:var(--muted);min-height:2.8em}
+
+/* the supply's current limit (behind More) */
+.limit{margin:10px 0 0;padding:8px 0 2px;border-top:1px solid var(--line)}
+.limit-top,.limit-bottom{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--faint);line-height:1.2}
+.limit-top label{font-size:13px;color:var(--muted)}
+.limit-val b{font-family:var(--mono);font-weight:500;font-size:13.5px;color:var(--ink)}
+.limit-val small{font-size:11px;color:var(--faint);margin-left:4px}
+.limit-range{width:100%;margin:8px 0 6px;accent-color:var(--lav);cursor:pointer}
+.supply-mode{color:#62ffb6;font-weight:500}
+.supply-mode[data-mode="cc"]{color:#ffb650}
+.supply-mode[data-mode="off"]{color:var(--faint)}
+
+/* H₂ and O₂ beside the tubes in the lab view */
+.gas-badges{position:absolute;inset:0;pointer-events:none;z-index:7}
+.gas-badge{
+  position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;
+  display:flex;align-items:baseline;gap:6px;padding:5px 11px;border-radius:99px;font-size:12.5px;
+  color:var(--muted);background:rgba(23, 16, 39, .82);border:1px solid var(--line-strong);
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.gas-badge b{color:var(--ink);font-weight:600;font-size:13.5px}
+.gas-badge:hover{background:#352947;color:var(--ink)}
+.gas-badge::after{content:"";position:absolute;top:50%;left:100%;width:16px;height:1px;background:rgba(212, 191, 255, .58)}
+.gas-badge.is-o2::after{left:auto;right:100%}
+@media (max-width:900px), (max-height:600px){
+  .gas-badge{padding:4px 9px}
+  .gas-badge span{display:none}
+  .gas-badge::after{width:12px}
+}
+html.intro-on:not(.intro-ui) .gas-badges{visibility:hidden}
 
 /* setup: the same actions as the 3D objects, as buttons */
 .setup{margin:10px 0 0;padding:8px 0 0;border-top:1px solid var(--line)}
@@ -436,6 +471,7 @@ body[data-mode="improved"] .readout .readout-note{display:none}
 .resultcard{
   position:absolute;top:calc(var(--nav-h) + 14px);left:var(--scene-cx, 50%);z-index:24;
   width:min(400px, calc(100vw - 24px));padding:18px 20px 16px;
+  max-height:calc(100vh - var(--nav-h) - 28px);overflow:auto;
   background:rgba(33, 26, 46, .95);
   opacity:0;transform:translate(-50%, 8px) scale(.98);
   transition:opacity .3s var(--ease), transform .3s var(--ease);

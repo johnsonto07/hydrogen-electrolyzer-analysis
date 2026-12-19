@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "name": "hydrogen-lab-checks",
+  "type": "module",
+  "scripts": {
+    "test": "node --import ./register.mjs supply.test.mjs && node --import ./register.mjs clearance.mjs",
+    "export": "node --import ./register.mjs export.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.187.0"
+  }
+}

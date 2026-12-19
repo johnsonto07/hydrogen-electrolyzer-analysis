@@ -7,16 +7,20 @@
 // The <head> script decides whether to play (first visit, a reload or ?intro;
 // Experiment tab; no reduced motion) and sets html.intro-on. This file mounts
 // the reef and hands over to the lab:
-//   - the chemistry starts -> prepare(): build the lab under the overlay, idle
-//     (7 s in)                (not during the dive, whose fish and framing are
-//                             drawn on this page's main thread every frame)
-//   - 0.7 s before the     -> reveal(): the lab starts to draw under the overlay,
-//     film's last frame       its camera following the film's pull-back on the
-//     (reef/bridge.js)        film's clock; the overlay fades (520 ms) while the
-//                             film runs out, and the camera carries on home
-//   - Skip intro           -> reveal(): the lab as it is, at its own view
+//   - the chemistry starts -> prepare(): build the lab under the overlay and
+//     (7 s in)                compile its shaders (not during the dive, whose fish
+//                             are drawn on this page's main thread every frame)
+//   - the film's close-up  -> reveal({ focus }): the lab's first frame is the same
+//     of the H₂ bubble        bubble, sharp, with the bench out of focus behind it;
+//     (20.17 s, watchCue)     the film dissolves (250 ms) and the live camera pulls
+//                             back to the lab view (3.27 s). The cards come in near
+//                             the end of that move.
+//   - the cue was missed   -> the film plays on; 0.7 s before its end the reef asks
+//     (paused, a slow load)   for the lab (reef/bridge.js), which shows at its own
+//                             view as the overlay fades (520 ms)
+//   - Skip intro           -> the same, at once
 //   - the hash changes     -> the overlay goes at once and the lab shows as usual
-// The page under the overlay is inert until the handoff, so Tab and screen
+// The page under the overlay is inert until the cards come in, so Tab and screen
 // readers stay in the reef.
 import { mountReef } from './mountReef.js';
 
@@ -28,6 +32,12 @@ const LOAD_LIMIT_MS = 20000;   // the reef's player hasn't started by then: go s
 // the frame's page and its files afresh together. (The player's live-*.js chunk
 // is named by its content.)
 const REEF_VERSION = 'dive1';
+// The film's close-up of the hydrogen bubble: from CUE[0] to CUE[1] (s) the
+// bubble's centre is at BUBBLE.x, BUBBLE.y of the displayed film and its
+// diameter BUBBLE.d of the film's height (measured on reef/assets/dive.mp4).
+const CUE = [20.17, 20.45];
+const BUBBLE = { x: 0.368, y: 0.531, d: 0.231 };
+const FOCUS_FADE_MS = 250;
 
 export function markIntroSeen() {
   try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked: it plays again next time */ }
@@ -65,38 +75,51 @@ export function createIntro({ prepare, reveal }) {
     setTimeout(() => root.classList.remove('intro-on', 'intro-ui'), 1400);
   }
 
-  // The film's clock for the lab camera: seconds from the film's last frame,
-  // negative while it still runs under the fading overlay. Read off the <video>
-  // in the frame; once that has ended or gone, it runs on in real time. Only
-  // for a handoff at the film's end: after Skip the film is paused mid-way.
-  function filmVideo() {
-    try { return frame?.isConnected ? frame.contentDocument?.getElementById('film') : null; } catch { return null; }
-  }
-  function filmClock() {
-    const v = filmVideo();
-    const ending = v && v.duration > 0 && (v.ended || (!v.paused && v.duration - v.currentTime < 1.5));
-    if (!ending) return null;
-    let endAt = null;
-    return () => {
-      const now = performance.now(), v = filmVideo();
-      if (v && !v.ended && v.duration > 0) endAt = now + ((v.duration - v.currentTime) * 1000) / (v.playbackRate || 1);
-      if (endAt === null) endAt = now;
-      return (now - endAt) / 1000;
-    };
+  function frameEl(id) {
+    try { return frame?.isConnected ? frame.contentDocument?.getElementById(id) : null; } catch { return null; }
   }
 
-  // The lab takes over in place: called by the reef just before the end of the
-  // film (reason 'complete') or on Skip intro ('skip'), after prepare(). Skip
-  // goes straight to the lab's own view.
-  async function show({ sound = false, reason = 'complete' } = {}) {
-    if (done) return;
+  // Once the lab is ready, watch the film for the bubble's close-up. Paused
+  // there, hidden, or with reduced motion, the cue passes and the film plays on
+  // to its end (the fallback above).
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  function watchCue() {
+    const tick = () => {
+      if (done || handing || !frame?.isConnected) return;
+      const v = frameEl('film'), state = frameEl('experience')?.dataset.state;
+      if (v && state === 'film' && !v.paused && !document.hidden && !reduce.matches
+        && v.currentTime >= CUE[0] && v.currentTime < CUE[1]) {
+        const b = v.getBoundingClientRect();   // the frame covers the window, so these are the page's coordinates
+        const focus = { x: b.left + b.width * BUBBLE.x, y: b.top + b.height * BUBBLE.y, d: b.height * BUBBLE.d };
+        const sound = frameEl('sound')?.getAttribute('aria-pressed') === 'true';
+        const root = frameEl('experience');
+        if (root) root.inert = true;
+        frame.dispatchEvent(new CustomEvent('reef-lab', { detail: { sound, reason: 'focus', focus } }));
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // The lab takes over in place, after prepare(): at the bubble's close-up
+  // (reason 'focus'), just before the end of the film ('complete') or on Skip
+  // intro ('skip'). Resolves once the lab's first frame is on screen, with how
+  // long the overlay should take to fade.
+  async function show({ sound = false, reason = 'complete', focus = null } = {}) {
+    if (done) return undefined;
     handing = true;
-    const direct = reason === 'skip';
-    await reveal({ sound, instant: direct, clock: direct ? null : filmClock() });
-    if (done) return;   // the route changed meanwhile: bail() has already let go
-    finish();
-    // keyboard focus moves from the fading overlay to the experiment
-    document.getElementById('experiment')?.focus({ preventScroll: true });
+    const pull = reason === 'focus' && !!focus && !reduce.matches;
+    const r = await reveal({ sound, instant: !pull, focus: pull ? focus : null });
+    if (done) return undefined;   // the route changed meanwhile: bail() has already let go
+    const settle = () => {
+      if (done) return;
+      finish();
+      // keyboard focus moves from the overlay to the experiment
+      document.getElementById('experiment')?.focus({ preventScroll: true });
+    };
+    if (r?.ui) r.ui.then(settle); else settle();
+    return { fadeMs: pull ? FOCUS_FADE_MS : 520 };
   }
 
   // no reef (it didn't load, or something failed): the lab shows as it normally would
@@ -116,7 +139,7 @@ export function createIntro({ prepare, reveal }) {
   // the player moves the film and draws the fish and shark on this thread every
   // frame, and building the lab then would make them stutter; so wait for its
   // 'film' state, the chemistry (or for Skip), plus a moment for playback to
-  // settle. That still leaves 15 s before the handoff.
+  // settle. That still leaves about 12 s to build and compile the lab before the bubble cue.
   function filmStarted() {
     return new Promise((resolve) => {
       let el = null;
@@ -154,7 +177,7 @@ export function createIntro({ prepare, reveal }) {
   try {
     release = mountReef({
       url: reefUrl(),
-      prepareExperiment: () => filmStarted().then(prepare),
+      prepareExperiment: () => filmStarted().then(prepare).then(watchCue),
       showExperiment: show,
       onError: (err) => bail(err),
     });

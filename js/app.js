@@ -5,16 +5,18 @@ import * as State from './state.js';
 import { sound } from './sound.js';
 import { createIntro } from './intro.js';
 import {
-  setTrials, opFromState, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
-  START_ML, START_SPACING_MM, SPACING_RANGE, improvedVoltageFor, improvedOp,
+  setTrials, measuredAt, testedRange, soda, isOriginalSetup, startSodaG,
+  START_ML, START_SPACING_MM, improvedVoltageFor, improvedOp,
 } from './physics.js';
+import { output, limitMax } from './supply.js';
+import { SPACING_MM } from './lab/dials.js';
 
 const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// first visit: the intro plays over everything; the lab is built under it once
-// the dive starts (buildLab) and takes over at the end (revealLab)
+// first visit: the intro plays over everything; the lab is built under it during
+// the film (buildLab) and takes over from the film's bubble (revealLab)
 const intro = createIntro({ prepare: buildLab, reveal: revealLab });
 const introPlaying = () => !!intro && !intro.done;
 
@@ -23,7 +25,7 @@ const introPlaying = () => !!intro && !intro.done;
 let scene = null;
 let trial = null;
 let learnOpen = false;   // the Learn more panel
-let lastI = 0;           // current at the present settings, for the sound
+let lastI = 0, lastV = 0; // what the supply delivers now, for the sound
 let findingsMod = null;
 function showView(hash) {
   let [name, section] = hash.split('/');
@@ -74,7 +76,7 @@ $('[data-canvas]').addEventListener('pointerup', () => {
 // (and not during the intro, which has its own sound)
 function syncSound() {
   const on = document.body.dataset.view === 'experiment' && !!scene && !introPlaying();
-  sound.live(State.get().V, lastI, on);
+  sound.live(lastV, lastI, on);
 }
 function initSound() {
   const btn = $('[data-sound]');
@@ -99,9 +101,11 @@ function setS(k, t) { $$(`[data-s="${k}"]`).forEach((el) => { el.textContent = t
 function updateReadout() {
   if (!M.fitted.fitted) return;
   const s = State.get();
-  const V = s.V;
-  const r = opFromState(s);
+  const r = output(s);
+  const V = r.V;   // the voltage the supply delivers: below the setting when it limits the current
   const flowing = r.I > 1e-4;
+  // my measured efficiencies only apply to the conditions I measured
+  const asRun = isOriginalSetup(s) && !r.cc && !s.off;
   const [lo, hi] = testedRange();
   setR('V', fmt(r.V, 2));
   setR('I', fmt(r.I, 3));
@@ -110,7 +114,7 @@ function updateReadout() {
   setR('volFE', fmt(r.vol60Measured, 2));
   setR('fe', fmt(r.fe * 100, 1));
   const tested = measuredAt(V);
-  setR('feLabel', tested ? 'measured' : V >= lo && V <= hi ? 'interpolated' : 'assumed');
+  setR('feLabel', !asRun ? 'assumed' : tested ? 'measured' : V >= lo && V <= hi ? 'interpolated' : 'assumed');
   setR('veff', flowing ? fmt(r.voltEff * 100, 1) : '–');
   setR('e100', flowing ? fmt(r.kWhPerKg, 0) : '–');
   setR('e90', flowing ? fmt(r.kWhPerKg / M.MARGINAL_FE, 0) : '–');
@@ -120,8 +124,11 @@ function updateReadout() {
   else if (V < lo) note = 'Above onset but below my tested range: the model’s estimate.';
   else if (tested) note = `I tested ${fmt(V, 1)} V: ${tested.n} trials, mean efficiency ${fmt(tested.fe * 100, 1)}%.`;
   else note = `Between my tested voltages (${fmt(lo, 1)}–${fmt(hi, 1)} V, every 0.5 V).`;
-  if (!isOriginalSetup(s)) note = 'Setup changed from my runs: the current is the model’s, the efficiency is still my measured value at this voltage.';
+  if (!isOriginalSetup(s)) note = 'Setup changed from my runs: the current is the model’s, and the efficiency is assumed to be my measured value at this voltage.';
+  if (r.cc) note = `Current limit ${fmt(r.limitA, 3)} A: the supply lowers its output to ${fmt(V, 2)} V to hold the current there (C.C).`;
+  if (s.off) note = 'The supply is off. Turn it on with its green switch.';
   setR('note', note);
+  updateLimit(s, r);
 
   // setup values
   const k = soda(s);
@@ -129,15 +136,19 @@ function updateReadout() {
   setS('soda', fmt(k.g, 1));
   setS('conc', fmt(k.c, 3));
   setS('spacing', fmt(s.spacingMm, 0));
-  $('[data-setup-reset]').hidden = isOriginalSetup(s) && s.spilledMl === 0;
+  $('[data-setup-reset]').hidden = isOriginalSetup(s) && s.spilledMl === 0 && s.limitA >= limitMax && !s.off;
   lastI = r.I;
+  lastV = V;
   syncSound();
   if (s.mode === 'improved') updateCompare(s, r);
 
+  // the scale is the voltage setting (the dials), which the supply delivers in C.V
   const sl = $('[data-vscale]');
-  sl.style.setProperty('--v', String(V / State.V_MAX));
-  sl.setAttribute('aria-valuenow', fmt(V, 2));
-  sl.setAttribute('aria-valuetext', `${fmt(V, 2)} volts, ${fmt(r.I, 3)} amps`);
+  sl.style.setProperty('--v', String(s.V / State.V_MAX));
+  sl.setAttribute('aria-valuenow', fmt(s.V, 2));
+  sl.setAttribute('aria-valuetext', r.cc || s.off
+    ? `set to ${fmt(s.V, 2)} volts, delivering ${fmt(V, 2)} volts and ${fmt(r.I, 3)} amps`
+    : `${fmt(V, 2)} volts, ${fmt(r.I, 3)} amps`);
   return r;
 }
 
@@ -147,7 +158,7 @@ function updateReadout() {
 // each one needs. The same-voltage numbers follow as a secondary line.
 function setC(k, t) { $$(`[data-c="${k}"]`).forEach((el) => { el.textContent = t; }); }
 function updateCompare(s, imp) {
-  const mine = opFromState({ ...s, mode: 'mine' });
+  const mine = output({ ...s, mode: 'mine' });
   const on = mine.I > 1e-4, onI = imp.I > 1e-4;
   const Vs = on ? improvedVoltageFor(mine.I) : null;
   const at = Vs ? improvedOp(Vs) : null;            // the improved cell at my current
@@ -202,7 +213,7 @@ function drawSpark(data, span, label) {
 }
 setInterval(() => {
   if (State.get().mode !== 'improved' || trialLog || document.hidden) return;
-  pushIdleLog(opFromState(State.get()).I, true);
+  pushIdleLog(output(State.get()).I, true);
 }, 1000);
 
 function idleHintFor(mode) {
@@ -272,6 +283,29 @@ function initScale() {
   sl.addEventListener('pointercancel', end);
 }
 
+/* ---------------- the supply's current limit (also the A dials in the scene) ---------------- */
+// A log scale from 10 mA to the supply's 10 A, so small limits are easy to set.
+const LIMIT_LOG = [-2, Math.log10(limitMax)];
+function initLimit() {
+  const input = $('[data-limit-input]');
+  input.min = String(LIMIT_LOG[0]);
+  input.max = String(LIMIT_LOG[1]);
+  input.addEventListener('input', () => {
+    const a = Math.round(10 ** Number(input.value) * 1000) / 1000;
+    if (State.set({ limitA: a }, 'limit') === false) updateLimit(State.get(), output(State.get()));
+  });
+}
+function updateLimit(s, r) {
+  const input = $('[data-limit-input]');
+  const a = s.limitA ?? limitMax;
+  if (document.activeElement !== input) input.value = String(Math.log10(Math.max(0.01, a)));
+  input.setAttribute('aria-valuetext', `${fmt(a, 3)} amperes${r.cc ? ', limiting the current' : ''}`);
+  $('[data-limit-val]').textContent = a >= 1 ? fmt(a, 2) : fmt(a, 3);
+  const mode = $('[data-supply-mode]');
+  mode.textContent = s.off ? 'Power off' : r.cc ? 'C.C · current limited' : 'C.V · constant voltage';
+  mode.dataset.mode = s.off ? 'off' : r.cc ? 'cc' : 'cv';
+}
+
 /* ---------------- setup buttons (same actions as the 3D objects) ---------------- */
 function initSetup() {
   const box = $('[data-setup]');
@@ -284,13 +318,14 @@ function initSetup() {
       if (State.locked()) { ui.toast('Settings stay fixed while a trial runs'); return; }
       if (act === 'pour') scene.pour(100); else scene.addSoda();
     } else {
+      if (State.get().mode === 'improved') { ui.toast('The improved setup is fixed. Switch to “My setup” to move the rods.'); return; }
       const s = State.get().spacingMm + (act === 'apart' ? 2 : -2);
-      State.set({ spacingMm: Math.min(SPACING_RANGE[1], Math.max(SPACING_RANGE[0], s)) }, 'button');
+      State.set({ spacingMm: Math.min(SPACING_MM[1], Math.max(SPACING_MM[0], s)) }, 'button');
     }
   });
   $('[data-setup-reset]').addEventListener('click', () => {
     if (scene && scene.busy()) { ui.toast('One moment, still pouring'); return; }
-    const ok = State.set({ levelMl: START_ML, sodaG: startSodaG(), spacingMm: START_SPACING_MM, spilledMl: 0 }, 'reset');
+    const ok = State.set({ levelMl: START_ML, sodaG: startSodaG(), spacingMm: START_SPACING_MM, spilledMl: 0, limitA: limitMax, off: false }, 'reset');
     if (ok !== false && scene) scene.resetSetup();
   });
 }
@@ -307,13 +342,18 @@ const ui = {
     const bar = $('[data-controlbar]').getBoundingClientRect().top;
     const ro = $('[data-readout]').getBoundingClientRect();
     const tab = $('[data-learn-open]').getBoundingClientRect();
-    const side = ro.top < h / 2;
+    // docked at the right on wider screens; on phones it spans the width above the bar
+    // (and in the improved setup it can reach past the middle of the screen)
+    const side = ro.left > w * 0.4;
     const top = side ? nav : Math.max(nav, tab.bottom + 6);
     const bottom = side ? bar - 8 : ro.top - 8;
     const right = side ? ro.left - 16 : w;
     // the trial and result cards centre over the scene, not the whole window
     $('#experiment').style.setProperty('--scene-cx', `${Math.round(right / 2)}px`);
-    return { top, bottom, left: 0, right };
+    // while a trial runs, the timer card takes the top (or, on phones, the bottom) of that area
+    const tc = $('[data-trialcard]');
+    const c = tc.hidden ? null : tc.getBoundingClientRect();
+    return { top, bottom, left: 0, right, card: c && { top: c.top, bottom: c.bottom } };
   },
   showTooltip(id, x, y) {
     id = partFor(id);
@@ -402,7 +442,11 @@ function partFor(id) {
 const NOT_IN_IMPROVED = 'Not used in the improved setup. Switch to “My setup” to use it.';
 // tooltips that show the current setup
 const LIVE_LINES = {
-  waterBeaker: () => (State.get().mode === 'improved' ? NOT_IN_IMPROVED : `${fmt(scene ? scene.smallMl : 150, 0)} mL of water. Click to pour 100 mL, or hold to keep pouring.`),
+  waterBeaker: () => {
+    const s = State.get();
+    if (s.mode === 'improved') return NOT_IN_IMPROVED;
+    return s.levelMl >= 1000 ? 'The cell is at its 1000 mL mark.' : `100 mL of water. Click to pour it into the cell (${fmt(s.levelMl, 0)} mL now).`;
+  },
   bag: () => {
     if (State.get().mode === 'improved') return NOT_IN_IMPROVED;
     const s = State.get(), k = soda(s);
@@ -442,15 +486,16 @@ function markTopic(topic) {
   $$('[data-learn-go]', learn).forEach((b) => b.setAttribute('aria-current', String(b.dataset.learnGo === topic)));
 }
 // With the panel open, the control bar sits in the space to its left (css);
-// if the bar is too wide for that space, its hint text goes.
+// if the bar is too wide for that space, or for the window, its hint text goes.
 const bar = $('[data-controlbar]');
 function fitBar() {
   bar.classList.remove('is-tight');
-  if (!learnOpen || innerWidth <= 760) return;
-  const room = innerWidth - learn.offsetWidth - 10 - 2 * 16;
+  if (innerWidth <= 760) return;
+  const room = learnOpen ? innerWidth - learn.offsetWidth - 10 - 2 * 16 : innerWidth - 2 * 16;
   if (bar.offsetWidth > room) bar.classList.add('is-tight');
 }
 addEventListener('resize', fitBar);
+document.fonts?.ready.then(fitBar);
 new MutationObserver(fitBar).observe($('[data-hint]'), { childList: true, characterData: true, subtree: true });
 function openLearn(topic) {
   topic = topic || (lastPart && PARTS[lastPart] && PARTS[lastPart].learn) || 'reactions';
@@ -511,6 +556,7 @@ async function boot() {
   initScale();
   initMode();
   initSetup();
+  initLimit();
   const more = $('[data-readout-more]');
   more.addEventListener('click', () => {
     const open = $('[data-readout]').classList.toggle('is-open');
@@ -534,7 +580,7 @@ async function makeLab() {
     $('[data-trial-run]').hidden = true;
     return null;
   }
-  const { createExperimentScene } = await import('./scene/index.js');
+  const { createExperimentScene } = await import('./lab/index.js');
   // under the intro the scene draws nothing until revealLab
   const held = introPlaying();
   scene = createExperimentScene($('[data-canvas]'), ui, { held });
@@ -554,7 +600,7 @@ async function makeLab() {
       if (live) ui.closePopup();
       if (live && mode === 'improved' && !trialLog) {
         trialLog = [];
-        drawSpark([opFromState(State.get()).I], 181, 'this run');
+        drawSpark([output(State.get()).I], 181, 'this run');
       }
       if (p === 'idle') trialLog = null;
     },
@@ -569,20 +615,24 @@ async function makeLab() {
   return scene;
 }
 
-// The intro hands over: the lab's first frame comes from the film's view (or,
-// when the intro was cut short, the home view), then the camera settles at home.
-// clock() is the film's time when the handoff comes at the film's end: the
-// camera follows the film's pull-back and carries it on (scene arrive()).
-// Resolves once that frame is on screen. Sound turned on in the reef stays on.
-async function revealLab({ sound: soundOn = false, instant = false, clock = null } = {}) {
+// The intro hands over. With focus (the film's H₂ bubble on screen) the lab's
+// first frame is that bubble and the camera pulls back to the lab view; ui
+// resolves when the cards should come in, near the end of that move. Without
+// it (Skip intro, a missed cue) the lab view shows at once. Resolves once the
+// first frame is on screen. Sound turned on in the reef stays on.
+async function revealLab({ sound: soundOn = false, instant = false, focus = null } = {}) {
   const s = await buildLab();
   if (soundOn) sound.setOn(true);
+  let ui = null;
   if (s) {
-    if (!instant && document.body.dataset.view === 'experiment') s.arrive({ clock });
+    if (document.body.dataset.view === 'experiment') {
+      ui = new Promise((resolve) => s.arrive({ focus: instant ? null : focus, onUI: resolve }));
+    }
     s.hold(false);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   }
   syncSound();
+  return { ui };
 }
 if (intro) intro.onDone(syncSound);
 else buildLab();
@@ -592,7 +642,7 @@ else buildLab();
 // element's own opacity (a hidden card stays hidden) and can turn around
 // mid-fade.
 function initDragFade() {
-  const els = $$('.topnav, [data-readout], [data-controlbar], [data-learn-open], [data-trialcard], .tube-labels, [data-popup], [data-result]');
+  const els = $$('.topnav, [data-readout], [data-controlbar], [data-learn-open], [data-trialcard], .tube-labels, .gas-badges, [data-popup], [data-result]');
   let anims = null;
   scene.stage.onDrag((on) => {
     if (on) {

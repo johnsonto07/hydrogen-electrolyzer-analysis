@@ -13,6 +13,8 @@ const state = {
   spacingMm: 38,     // rod spacing, centre to centre, mm
   spilledMl: 0,      // water that went over the rim onto the table, mL
   mode: 'mine',      // 'mine' (my real setup) or 'improved' (the setup my error analysis proposes)
+  limitA: 10,        // the supply's current limit, A (its 10 A maximum: constant voltage, as in my runs)
+  off: false,        // the supply's power switch
 };
 
 const listeners = new Set();
