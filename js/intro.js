@@ -1,9 +1,9 @@
-// The opening: hydrogen bubbles rising on a dark page, with one large bubble in
-// the middle that is a button. Click it and the film bursts from that point, then
+// The opening: hydrogen bubbles rising on a dark page, the title on
+// the left and one large bubble on the right that is a button. Click it and the film bursts from that point, then
 // the opening grows to show the live 3D experiment underneath (about 0.8 s).
 //
-// The <head> script in index.html decides whether it plays (first visit or
-// ?intro; no reduced motion; no #section link) and sets html.intro-on. This file
+// The <head> script in index.html decides whether it plays (every time the
+// site is opened or reloaded; no reduced motion; no #section link) and sets html.intro-on. This file
 // draws the bubbles (2D canvas, no libraries) and hands over to the lab:
 //   - soon after the first frame -> prepare(): build the lab under the overlay
 //   - the pop -> reveal({ instant }): the lab draws its first frame, and only
@@ -16,16 +16,11 @@
 // The earlier opening (a reef and a film) is still in reef/ and js/mountReef.js,
 // but nothing loads it. The whole site as it was is on the branch saved/shark-intro.
 
-const KEY = 'h2-intro-seen';
 const root = document.documentElement;
 const LOAD_LIMIT_MS = 10000;
 // the pop, in ms from its first frame
 const STRETCH = 90, BURST = 150, GROW = 540, POP = STRETCH + BURST + GROW, DROPS_END = POP + 90;
 const TAU = Math.PI * 2;
-
-export function markIntroSeen() {
-  try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked: it plays again next time */ }
-}
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -93,11 +88,13 @@ function lightSprite(size, strength = 1) {
 const MARKUP = `
   <canvas class="intro-canvas" aria-hidden="true"></canvas>
   <div class="intro-copy">
-    <h1 class="intro-title">Splitting water with&nbsp;electricity</h1>
-    <button type="button" class="intro-bubble"><span data-label>See the experiment</span></button>
-    <p class="intro-line">I built an electrolysis cell and measured the hydrogen it made.</p>
-    <p class="intro-facts">18 trials · 88% peak efficiency · Johnson To</p>
-    <a class="intro-link" href="#findings">Read the findings</a>
+    <div>
+      <h1 class="intro-title"><span>Splitting water</span> <span>with electricity</span></h1>
+      <p class="intro-line">I built an electrolysis cell, ran 18 trials, and got up to 88% of the current out as hydrogen.</p>
+      <a class="intro-link" href="#findings">Read the findings</a>
+    </div>
+    <button type="button" class="intro-bubble"><span data-label>Check out the experiment</span></button>
+    <p class="intro-by">Johnson To, Chemical Engineering at UC Berkeley</p>
   </div>`;
 
 // prepare(): build the lab (resolves once it can draw). reveal({ instant }): show
@@ -115,7 +112,6 @@ export function createIntro({ prepare, reveal }) {
     if (done) return;
     done = true;
     window.__introOn = false;
-    markIntroSeen();
     removeEventListener('hashchange', onHash);
     page.forEach((el) => { el.inert = false; });
     listeners.forEach((fn) => fn());
@@ -169,12 +165,12 @@ function createView({ overlay, prepare, reveal, finish, close, bail }) {
   const button = overlay.querySelector('.intro-bubble');
   const label = overlay.querySelector('[data-label]');
   const g = canvas.getContext('2d');
-  const film = filmSprite(560, { iridescence: 0.62, body: 0.07, rim: 0.95 });
-  const light = lightSprite(560);
+  const film = filmSprite(820, { iridescence: 0.62, body: 0.07, rim: 0.95 });
+  const light = lightSprite(820);
   const small = filmSprite(96, { iridescence: 0.22, body: 0.05, rim: 0.85 });
   small.getContext('2d').drawImage(lightSprite(96, 0.9), 0, 0);
 
-  let W = 0, H = 0, dpr = 1, big = { x: 0, y: 0, r: 1 }, bubbles = [], words = [];
+  let W = 0, H = 0, dpr = 1, big = { x: 0, y: 0, r: 1 }, bubbles = [], words = [], glowR = 1;
   let raf = 0, last = 0, time = 0, stopped = false;
   let hover = 0, kick = 0, kickAt = 0;
   let pop = null, triggered = false, loading = false;
@@ -196,6 +192,10 @@ function createView({ overlay, prepare, reveal, finish, close, bail }) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const o = overlay.getBoundingClientRect(), b = button.getBoundingClientRect();
     big = { x: b.left - o.left + b.width / 2, y: b.top - o.top + b.height / 2, r: b.width / 2 };
+    glowR = Math.hypot(W, H) * 0.62;
+    overlay.style.setProperty('--glow-x', `${big.x}px`);
+    overlay.style.setProperty('--glow-y', `${big.y}px`);
+    overlay.style.setProperty('--glow-r', `${glowR}px`);
     words = [...overlay.querySelectorAll('h1, p, a')].map((el) => {
       const w = document.createRange(); w.selectNodeContents(el);
       const t = w.getBoundingClientRect();
@@ -272,7 +272,7 @@ function createView({ overlay, prepare, reveal, finish, close, bail }) {
     const t = now - pop.t0;
     g.globalCompositeOperation = 'source-over';
     // the page's background, now on the canvas so that a hole can be cut in it
-    const bg = g.createRadialGradient(W / 2, H * 0.46, 0, W / 2, H * 0.46, Math.hypot(W, H) * 0.6);
+    const bg = g.createRadialGradient(big.x, big.y, 0, big.x, big.y, glowR);
     bg.addColorStop(0, '#2a1d42'); bg.addColorStop(0.5, '#1a1229'); bg.addColorStop(1, '#0f0b16');
     g.fillStyle = bg;
     g.fillRect(0, 0, W, H);

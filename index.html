@@ -18,23 +18,25 @@
   <link rel="preload" href="assets/fonts/rubik-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/rubik-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/newsreader-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
   <script>
-    // Intro (js/intro.js): plays on the first visit, or with ?intro. Never with
-    // reduced motion, and a direct link to a section (#experiment, #findings, ...)
-    // goes straight there; ?intro#experiment still plays it. If the script that
-    // runs it never starts, it is dropped. The 3D library starts loading right
-    // away either way: the lab is built under the intro.
+    // Intro (js/intro.js): plays every time the site is opened or reloaded. Never
+    // with reduced motion or on the way back from another page, and a link to a
+    // section (#experiment, #findings, ...) goes straight there. Reloading on the
+    // Experiment tab plays it; reloading Findings stays on Findings. ?intro#experiment
+    // forces it. If the script that runs it never starts, it is dropped. The 3D
+    // library starts loading right away: the lab is built under the intro.
     (function (d) {
       var l = document.createElement('link');
       l.rel = 'modulepreload'; l.href = 'vendor/three/three.module.min.js';
       document.head.appendChild(l);
-      var seen = false, h = location.hash.slice(1);
-      try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}
+      var h = location.hash.slice(1), type = '';
+      try { type = performance.getEntriesByType('navigation')[0].type; } catch (e) {}
       var replay = /[?&]intro\b/.test(location.search);
       var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if ((seen && !replay) || reduce || (h && !(replay && h === 'experiment'))) return;
+      var straight = h && !(h === 'experiment' && (replay || type === 'reload'));
+      if (reduce || straight || (type === 'back_forward' && !replay)) return;
       d.classList.add('intro-on');
       setTimeout(function () { if (window.__introOn === undefined) d.classList.remove('intro-on'); }, 5000);
     })(document.documentElement);
