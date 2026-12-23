@@ -21,12 +21,12 @@
   <link rel="preload" href="assets/fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/site.css">
   <script>
-    // Intro (js/intro.js, reef/): plays on the first visit and again on every
+    // Bubble intro (js/intro.js) plays on the first visit and again on every
     // reload (F5, Ctrl+R, Ctrl+Shift+R), or with ?intro. Never with reduced
     // motion, and a direct link to a section (#experiment, #findings, ...) goes
     // straight there; ?intro#experiment still plays it. If the script that runs
     // it never starts, it is dropped. Without it, the 3D library starts loading
-    // right away; with it, the reef loads first and the lab once the film starts.
+    // right away. Otherwise the lab builds after the intro first paints.
     (function (d) {
       var seen = false, reload = false, h = location.hash.slice(1);
       try { seen = localStorage.getItem('h2-intro-seen') === '1'; } catch (e) {}

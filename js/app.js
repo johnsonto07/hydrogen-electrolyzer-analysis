@@ -15,8 +15,7 @@ const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// first visit: the intro plays over everything; the lab is built under it during
-// the film (buildLab) and takes over from the film's bubble (revealLab)
+// Warm the lab behind the bubble and draw it before the aperture opens.
 const intro = createIntro({ prepare: buildLab, reveal: revealLab });
 const introPlaying = () => !!intro && !intro.done;
 
@@ -73,7 +72,7 @@ $('[data-canvas]').addEventListener('pointerup', () => {
 
 /* ---------------- sound ---------------- */
 // hum and bubbling follow the supply, only while the 3D scene is on screen
-// (and not during the intro, which has its own sound)
+// Keep the lab silent during the intro.
 function syncSound() {
   const on = document.body.dataset.view === 'experiment' && !!scene && !introPlaying();
   sound.live(lastV, lastI, on);
@@ -542,7 +541,7 @@ function webglOK() {
 }
 
 // The page (data, model fit, cards, controls) starts at once; the 3D lab right
-// after it, or, during the intro, once the dive starts.
+// after it, or after the first paint of the bubble intro.
 async function boot() {
   try {
     const trials = await loadTrials();
@@ -615,11 +614,7 @@ async function makeLab() {
   return scene;
 }
 
-// The intro hands over. With focus (the film's H₂ bubble on screen) the lab's
-// first frame is that bubble and the camera pulls back to the lab view; ui
-// resolves when the cards should come in, near the end of that move. Without
-// it (Skip intro, a missed cue) the lab view shows at once. Resolves once the
-// first frame is on screen. Sound turned on in the reef stays on.
+// Unhold the scene and wait for its first frame before opening the overlay.
 async function revealLab({ sound: soundOn = false, instant = false, focus = null } = {}) {
   const s = await buildLab();
   if (soundOn) sound.setOn(true);
