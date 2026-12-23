@@ -693,11 +693,37 @@ body[data-view="findings"]::before{display:none}
   .f-article .f-vb-title{font-size:14px}
 }
 
-/* ---------- First-visit intro (js/intro.js, reef/) ---------- */
-/* The reef runs in an iframe over everything (js/mountReef.js). The lab is
-   built under it once the film starts and draws nothing until the handoff; its
-   cards stay hidden until its first frame is on screen, then come in on a short
-   stagger as the overlay fades. */
+/* ---------- First-visit intro (js/intro.js) ---------- */
+/* Rising bubbles over everything; the big one is a button. The canvas draws all
+   the bubbles, and during the pop the background too, so a hole can open in it.
+   The lab is built underneath; its cards stay hidden until the opening reaches
+   them, then come in on a short stagger. */
+.intro{
+  position:fixed;inset:0;z-index:100;overflow:hidden;touch-action:none;
+  background:radial-gradient(circle 60vmax at 50% 46%, #2a1d42 0, #1a1229 50%, var(--bg-0) 100%);
+}
+.intro-canvas{position:absolute;inset:0;width:100%;height:100%}
+.intro-copy{
+  position:relative;height:100%;padding:max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  text-shadow:0 0 18px var(--bg-0), 0 0 6px var(--bg-0);
+}
+.intro-title{margin:0;font:800 clamp(30px, min(5.4vw, 7.4vh), 60px)/1.08 var(--display);letter-spacing:-.03em;color:#fff;text-wrap:balance}
+.intro-bubble{
+  flex:none;width:min(66vw, 42vh, 380px);aspect-ratio:1;margin:clamp(20px, 4.4vh, 46px) 0;padding:0;
+  border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;text-shadow:inherit;
+  font:600 clamp(16px, 2.4vh, 20px)/1.25 var(--ui);-webkit-tap-highlight-color:transparent;
+}
+.intro-bubble span{display:block;max-width:62%;margin:0 auto;text-wrap:balance}
+.intro-bubble:focus-visible{outline:2px solid var(--lav);outline-offset:8px}
+.intro-line{margin:0;font-size:clamp(16px, 2.3vh, 19px);line-height:1.4;color:var(--ink);text-wrap:balance}
+.intro-facts{margin:8px 0 0;font-size:14.5px;color:#b8adca}
+.intro-link{margin-top:clamp(10px, 2vh, 18px);padding:8px 12px;font-size:14.5px;color:var(--lav-soft);text-underline-offset:4px;text-decoration-color:var(--dusty)}
+.intro-link:hover{color:#fff;text-decoration-color:currentColor}
+.intro-link:focus-visible{outline:2px solid var(--lav);outline-offset:2px;border-radius:8px}
+.intro.is-popping{background:none;pointer-events:none}
+.intro.is-popping .intro-copy{opacity:0;transition:opacity .11s linear}
+.intro.is-leaving{opacity:0;pointer-events:none;transition:opacity .2s linear}
 html.intro-on:not(.intro-ui) .view-experiment > :not(.stage){visibility:hidden}
 html.intro-on:not(.intro-ui) .topnav{visibility:hidden}
 html.intro-on.intro-ui .readout,html.intro-on.intro-ui .controlbar,html.intro-on.intro-ui .learn-tab{

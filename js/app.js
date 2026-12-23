@@ -15,8 +15,8 @@ const M = window.H2Model;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-// first visit: the intro plays over everything; the lab is built under it during
-// the film (buildLab) and takes over from the film's bubble (revealLab)
+// first visit: the intro (bubbles) plays over everything; the lab is built under it
+// (buildLab) and draws its first frame just before the bubble pops (revealLab)
 const intro = createIntro({ prepare: buildLab, reveal: revealLab });
 const introPlaying = () => !!intro && !intro.done;
 
@@ -542,7 +542,7 @@ function webglOK() {
 }
 
 // The page (data, model fit, cards, controls) starts at once; the 3D lab right
-// after it, or, during the intro, once the dive starts.
+// after it, or, under the intro, once its first screen has drawn.
 async function boot() {
   try {
     const trials = await loadTrials();
